@@ -4,8 +4,13 @@ import { hasPermission } from '@/lib/auth/permissions';
 import { DEFAULT_TAB, isStorefrontTab, PAGE_PERMISSIONS, STOREFRONT_TABS } from './tabs';
 
 describe('STOREFRONT_TABS', () => {
-  it('lists Content and legal, Help centre and Search, the Landing pages and TAC catalogue tabs being retired', () => {
-    expect(STOREFRONT_TABS.map((tab) => tab.label)).toEqual(['Content and legal', 'Help centre', 'Search']);
+  it('lists Content and legal, Home banners, Help centre and Search, the Landing pages and TAC catalogue tabs being retired', () => {
+    expect(STOREFRONT_TABS.map((tab) => tab.label)).toEqual([
+      'Content and legal',
+      'Home banners',
+      'Help centre',
+      'Search',
+    ]);
     expect(DEFAULT_TAB).toBe('content');
     expect(STOREFRONT_TABS[0].id).toBe(DEFAULT_TAB);
   });
@@ -17,8 +22,8 @@ describe('STOREFRONT_TABS', () => {
         (tab) => tab.id,
       );
     expect(opens(['legal:read'])).toEqual(['content']);
-    expect(opens(['storefront:read'])).toEqual(['content', 'help', 'search']);
-    expect(opens(['storefront:*', 'legal:*'])).toHaveLength(3);
+    expect(opens(['storefront:read'])).toEqual(['content', 'banners', 'help', 'search']);
+    expect(opens(['storefront:*', 'legal:*'])).toHaveLength(4);
     // The TAC catalogue was the one tab that catalog:read opened; the permission now opens nothing here.
     expect(opens(['catalog:read'])).toEqual([]);
     expect(opens(['catalog:*'])).toEqual([]);
@@ -42,6 +47,7 @@ describe('STOREFRONT_TABS', () => {
 describe('isStorefrontTab', () => {
   it('accepts a tab id and nothing else, so the tabs that moved or were retired read as unknown', () => {
     expect(isStorefrontTab('content')).toBe(true);
+    expect(isStorefrontTab('banners')).toBe(true);
     expect(isStorefrontTab('help')).toBe(true);
     expect(isStorefrontTab('search')).toBe(true);
     expect(isStorefrontTab('landing')).toBe(false);

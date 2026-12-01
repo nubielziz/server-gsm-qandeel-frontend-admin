@@ -2,6 +2,7 @@
 // services feature's own `listServices`, so no lookup of this feature claims that route.
 export * from './contentPages';
 export * from './helpArticles';
+export * from './homeBanners';
 export * from './legalDocuments';
 export * from './listings';
 export * from './publish';

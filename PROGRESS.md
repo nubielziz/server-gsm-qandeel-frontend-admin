@@ -11,6 +11,13 @@ merchants and customers (Arabic and English; phases 1 to 3) comes first, as a se
 session from `../STOREFRONT-HANDOFF.md` (2026-11-16: the owner removed Arabic, so the site and the console are English only, decision 039). To run the console against the real backend, start it with `VITE_API_MOCKS=false
 VITE_DEV_PROXY_TARGET=http://localhost:3000 VITE_API_BASE_URL= npm run dev` (the local env files say `VITE_API_MOCKS=true`).
 
+## Status (2026-12-01): home banners (decision 043)
+
+The owner's order: upload the pictures that slide in the hero of the shop's home page from the console. Shop content has a Home banners tab (`?tab=banners`):
+upload one or several pictures (file button or drop), title and link, Shown switch, drag to order, replace, delete; at most 12. Needs the backend's decision
+080 (six routes beyond the map). The dev proxy of Vite also serves `/store/v1/media`, as Caddy does. Built by a Sonnet implementer, reviewed by the lead.
+**Checks:** typecheck, lint, build, the Vitest suite; every action driven in a browser against the real backend. Committed and pushed on the owner's order.
+
 ## Status (2026-11-28): a drop does not wait for the server (decision 042)
 
 The owner's note on decision 038: after each drag the table "reloaded". Measured: a "Saving the new order" line pushed the table down and back, every

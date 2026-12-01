@@ -33,10 +33,12 @@ export default defineConfig(({ mode }) => {
     throw new Error(`VITE_API_MOCKS=${env.VITE_API_MOCKS} is not allowed in a production build.`);
   }
 
-  // Optional: proxy /admin and /health to a real server so the browser sees one origin in dev.
+  // Optional: proxy /admin, /health and the public pictures to a real server so the browser sees one origin in dev (as Caddy does).
   const proxyTarget = env.VITE_DEV_PROXY_TARGET;
   const proxy = proxyTarget
-    ? Object.fromEntries(['/admin', '/health'].map((p) => [p, { target: proxyTarget, changeOrigin: true }]))
+    ? Object.fromEntries(
+        ['/admin', '/health', '/store/v1/media'].map((p) => [p, { target: proxyTarget, changeOrigin: true }]),
+      )
     : undefined;
 
   return {

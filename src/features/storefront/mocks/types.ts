@@ -5,6 +5,7 @@ import type { Collection } from '@/mocks/db';
 import type {
   ContentPage,
   HelpArticle,
+  HomeBanner,
   LegalDocument,
   PublishItem,
   PublishRun,
@@ -165,6 +166,8 @@ export type Stores = {
   sales: ReadonlyMap<number, MockSales>;
   pages: Collection<ContentPage>;
   help: Collection<HelpArticle>;
+  /** The home banners, in the type the API sends; `sort` is their stored place. */
+  banners: Collection<HomeBanner>;
   legal: Collection<LegalDocument>;
   search: SearchStores;
   pricing: PricingStores;

@@ -1,8 +1,9 @@
 // The storefront feature's dev mocks (`mocks: FeatureMocks`, found by src/mocks/handlers/index.ts): the listing, publish run, retail pricing, content page, help
-// article, legal document and Search tab routes, seeded from the demo. Deletable with the rest of the mock layer; the feature's
+// article, home banner, legal document and Search tab routes, seeded from the demo. Deletable with the rest of the mock layer; the feature's
 // own code never imports it.
 import type { FeatureMocks } from '@/mocks/featureMocks';
 import { helpRoutes } from './helpRoutes';
+import { homeBannerRoutes } from './homeBannerRoutes';
 import { legalRoutes } from './legalRoutes';
 import { listingRoutes } from './listingRoutes';
 import { pageRoutes } from './pageRoutes';
@@ -23,6 +24,7 @@ export const mocks: FeatureMocks = {
     ...retailPricingRoutes,
     ...pageRoutes,
     ...helpRoutes,
+    ...homeBannerRoutes,
     ...legalRoutes,
     ...searchRoutes,
   ],

@@ -14,6 +14,9 @@ export function staleResource(resource: string): InvalidateTarget[] {
   return [{ resource }];
 }
 
+/** The Refine resource of the Home banners tab's list (`home-banners`). */
+export const HOME_BANNERS_RESOURCE = 'home-banners';
+
 /** The pause after the last keystroke before the category search asks the server, so typing sends one request. */
 export const SERVICE_SEARCH_PAUSE_MS = 250;
 

@@ -5,6 +5,7 @@
 import { Collection } from '@/mocks/db';
 import { demoNumericId, demoRows, toIso, type DemoState } from '@/mocks/seed';
 import type { ContentPage, HelpArticle, LegalDocument, PageKind, PageStatus } from '../types';
+import { buildBannerStore } from './bannerSeed';
 import { buildPricingStores } from './pricingSeed';
 import { buildPublishStores } from './publishSeed';
 import { buildSearchStores } from './searchSeed';
@@ -187,6 +188,7 @@ export function buildStores(state: DemoState): Stores {
     sales,
     pages: new Collection(pageRows(state)),
     help: new Collection(helpRows(state, now)),
+    banners: buildBannerStore(now),
     legal: new Collection(legalRows(state, now)),
     search: buildSearchStores(now),
     pricing: buildPricingStores(services, categories, now),
