@@ -57,7 +57,7 @@ export function isEmptyBody(body: UpdatePublishItemBody): boolean {
   return Object.keys(body).length === 0;
 }
 
-/** The check of the typed price: a hint for the form (the server decides the floor); only the choice "Type a price" is checked. */
+/** The check of the typed price: a hint for the form (the server judges it against the cost); only the choice "Type a price" is checked. */
 export function checkTypedPrice(value: string, mode: PublishPriceMode): true | string {
   return mode !== 'manual' || (isMoneyText(value) && Number(value) > 0) || 'Enter a price greater than zero.';
 }

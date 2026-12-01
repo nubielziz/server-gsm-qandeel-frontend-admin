@@ -53,9 +53,9 @@ describe('words', () => {
 
   it('writes the small print and the dates', () => {
     expect(ruleDetails(rule())).toBe('priority 100');
-    expect(ruleDetails(rule({ rounding: 'nearest_0.05', minProfit: '0.2000', priority: 5 }))).toBe(
-      'Nearest $0.05 · keeps $0.20 profit · priority 5',
-    );
+    expect(ruleDetails(rule({ rounding: 'nearest_0.05', priority: 5 }))).toBe('Nearest $0.05 · priority 5');
+    // A rule that still carries a minimum profit says nothing about it: it counts for nothing (decision 081).
+    expect(ruleDetails(rule({ minProfit: '0.2000' }))).toBe('priority 100');
     const from = '2026-03-05T10:00:00.000Z';
     const to = '2026-03-20T10:00:00.000Z';
     expect(datesText(rule({ startsAt: from, endsAt: to }))).toBe(`From ${fmtDay(from)} to ${fmtDay(to)}`);
@@ -141,7 +141,6 @@ describe('ruleValues and buildRuleBody', () => {
       field: 'percent',
       error: 'Enter a number such as 2 or 0.50.',
     });
-    expect(buildRuleBody(filled({ minProfit: '-1' }))).toMatchObject({ field: 'minProfit' });
     expect(buildRuleBody(filled({ priority: 'x' }))).toMatchObject({ field: 'priority' });
     expect(buildRuleBody(filled({ startsAt: '2026-03-20', endsAt: '2026-03-05' }))).toMatchObject({
       field: 'endsAt',
@@ -150,12 +149,12 @@ describe('ruleValues and buildRuleBody', () => {
 });
 
 describe('the "More options" fold of the rule dialog (decision 035)', () => {
-  it('folds Priority, Rounding, Minimum profit, Starts and Ends, which keep the defaults of a new rule', () => {
-    expect(RULE_FOLDED_FIELDS).toEqual(['priority', 'rounding', 'minProfit', 'startsAt', 'endsAt']);
+  it('folds Priority, Rounding, Starts and Ends, which keep the defaults of a new rule', () => {
+    expect(RULE_FOLDED_FIELDS).toEqual(['priority', 'rounding', 'startsAt', 'endsAt']);
+    expect(ruleValues()).not.toHaveProperty('minProfit');
     expect(ruleValues()).toMatchObject({
       priority: '100',
       rounding: 'none',
-      minProfit: '',
       startsAt: '',
       endsAt: '',
     });
@@ -168,7 +167,6 @@ describe('the "More options" fold of the rule dialog (decision 035)', () => {
     for (const change of [
       { priority: 50 },
       { rounding: 'ends_99' as const },
-      { minProfit: '0.2500' },
       { startsAt: dayStart('2026-03-05') },
       { endsAt: dayEnd('2026-03-20') },
     ]) {
@@ -215,5 +213,11 @@ describe('changedRuleFields', () => {
     const dated = rule({ startsAt: dayStart('2026-03-05') });
     expect(changedRuleFields(body({ startsAt: '2026-03-05' }), dated)).toEqual({});
     expect(changedRuleFields(body({ startsAt: '' }), dated)).toEqual({ startsAt: null });
+  });
+
+  it('never sends the minimum profit, even when the saved rule holds one', () => {
+    const saved = rule({ minProfit: '0.2500' });
+    expect(changedRuleFields(body(), saved)).toEqual({});
+    expect(changedRuleFields(body({ percent: '3' }), saved)).toEqual({ percent: '3.0000' });
   });
 });

@@ -1,5 +1,5 @@
-// PriceRows: the label-left rows of the Set Pricing part: the credit (the base price), the minimum profit and "Your cost" as boxes, then the
-// cost used, the floor and the margin the server worked out as read-only rows. The figures are the server's, as the service or the last save gave them; nothing is computed here
+// PriceRows: the label-left rows of the Set Pricing part: the credit (the base price) and "Your cost" as boxes, then the
+// cost used and the margin the server worked out as read-only rows. The figures are the server's, as the service or the last save gave them; nothing is computed here
 // (the console does no pricing maths, MISMATCHES M92), and a refused price shows under its box.
 import { useId, type ReactNode } from 'react';
 import type { UseFormRegisterReturn, UseFormReturn } from 'react-hook-form';
@@ -48,14 +48,14 @@ function Figure({ children, strong = false }: { children: ReactNode; strong?: bo
 }
 
 export interface PriceRowsProps {
-  /** The service as the server last sent it: the cost, the floor and the margin shown, and what the boxes compare with. */
+  /** The service as the server last sent it: the cost and the margin shown, and what the boxes compare with. */
   saved: Service;
   form: UseFormReturn<PriceValues>;
   /** Off, with the missing permissions in its title, for a role that may not change prices. */
   lock: PermissionLock;
 }
 
-/** The credit, the minimum profit and your cost, then the cost used, the floor and the margin. The form (its defaults and its save) belongs to the part. */
+/** The credit and your cost, then the cost used and the margin. The form (its defaults and its save) belongs to the part. */
 export function PriceRows({ saved, form, lock }: PriceRowsProps) {
   const {
     register,
@@ -65,21 +65,12 @@ export function PriceRows({ saved, form, lock }: PriceRowsProps) {
     <>
       <MoneyRow
         label="Credit"
-        hint="The base price of one unit. A rank with no fixed price pays this less its discount."
+        hint="The base price of one unit, any amount from the cost used up. A rank with no fixed price pays this less its discount."
         error={errors.basePrice?.message}
         lock={lock}
         field={register('basePrice', {
           validate: (value) =>
             (isMoneyText(value) && Number(value) > 0) || 'Enter a price greater than zero.',
-        })}
-      />
-      <MoneyRow
-        label="Minimum profit"
-        hint="The floor is the cost used plus this amount. The server works it out when you save."
-        error={errors.minProfit?.message}
-        lock={lock}
-        field={register('minProfit', {
-          validate: (value) => isMoneyText(value) || 'Enter an amount, 0 or more.',
         })}
       />
       <MoneyRow
@@ -93,7 +84,7 @@ export function PriceRows({ saved, form, lock }: PriceRowsProps) {
       />
       <FormRow
         label="Cost used"
-        hint="The larger of your cost and the supplier's cost. Shop price rules and the floor start from it."
+        hint="The larger of your cost and the supplier's cost. Shop price rules start from it, and no price can go under it."
       >
         <Figure>
           {money(saved.cost)}
@@ -102,9 +93,6 @@ export function PriceRows({ saved, form, lock }: PriceRowsProps) {
           )}
         </Figure>
       </FormRow>
-      <FormRow label="Floor">
-        <Figure strong>{money(saved.floorPrice)}</Figure>
-      </FormRow>
       <FormRow label="Margin">
         <Figure>{pct(saved.marginPct, 1)}</Figure>
       </FormRow>
@@ -112,7 +100,7 @@ export function PriceRows({ saved, form, lock }: PriceRowsProps) {
         <FormRow label={null}>
           <p className="flex items-center gap-1.5 text-xs text-crit-fg">
             <Icon name="alert" className="ic-xs" />
-            Under the floor: orders are charged the floor price.
+            Under the cost: orders are charged the cost.
           </p>
         </FormRow>
       )}

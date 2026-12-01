@@ -1,5 +1,5 @@
-// The form behind the credit and the minimum profit of the edit view's Set Pricing part: the two boxes, the save, and what the server last said
-// about the service. A price under the floor is refused by the server and shows under its box.
+// The form behind the credit and "Your cost" of the edit view's Set Pricing part: the two boxes, the save, and what the server last said
+// about the service. A price under the cost is refused by the server and shows under its box.
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { dialogSubmit, toast } from '@/components/ui';
@@ -17,9 +17,9 @@ export interface EditPriceFormOptions {
 
 /**
  * The form and its `submit` (plug it into a form's onSubmit). `saved` is the service as the server last sent it:
- * the one the form started from, then the answer of each save, so the floor, the margin and the "only what changed" check follow
+ * the one the form started from, then the answer of each save, so the cost, the margin and the "only what changed" check follow
  * the saved price. After a save the boxes are reset to the saved values, which also clears the form's dirty state.
- * Side effects: `PATCH /admin/services/:id` with the changed price and/or minimum profit, the toast with the server's figures, and
+ * Side effects: `PATCH /admin/services/:id` with the changed price and/or own cost, the toast with the server's figures, and
  * the refresh of the services reads.
  */
 export function useEditPriceForm(service: Service, { stay = false }: EditPriceFormOptions = {}) {

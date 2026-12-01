@@ -302,7 +302,7 @@ describe('what the picks send', () => {
     expect(dialog.getByText('This adds 2 services from all groups of Nordic GSM.')).toBeInTheDocument();
     expect(dialog.getByText('They are added on sale.')).toBeInTheDocument();
     expect(
-      dialog.getByText('Price for merchants: the supplier\u2019s cost plus the default minimum profit.'),
+      dialog.getByText('Price for merchants: the supplier\u2019s cost plus 6% (you can change it).'),
     ).toBeInTheDocument();
     // The tick box is off, so nothing says the services go on the shop.
     expect(dialog.queryByText(/also published to the shop/)).not.toBeInTheDocument();

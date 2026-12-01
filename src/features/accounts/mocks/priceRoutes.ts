@@ -1,5 +1,5 @@
 // Mock of the client price routes (`/admin/client-prices`): an account's fixed prices with their service and rank price, create, change and
-// delete. The mock refuses a price below the service's floor (the demo's check), a second price for the same service and an account of
+// delete. The mock refuses a price below the service's cost (decision 081), a second price for the same service and an account of
 // the retail rank (`retail_rank`), so the dialog has a server answer to show under the price. The real rules are the server's (decision 014).
 import { HttpResponse, type HttpHandler } from 'msw';
 import { money } from '@/lib/format';
@@ -9,13 +9,13 @@ import { context, rankOf, type Context } from './context';
 import { floorOf, toPrice } from './dto';
 import { bodyOf, coded, idOf, invalid, listResponse, noContent, notFound, route, textOf } from './shared';
 
-// The demo's wording for a price under the floor, or null when the price is fine.
+// The server's wording for a price under the cost (equal is accepted), or null when the price is fine.
 function belowFloor(ctx: Context, serviceId: number, price: number): string | null {
   const service = ctx.state.services.get(serviceId);
   if (!service) return null;
   const floor = floorOf(service);
   return price < floor
-    ? `Below the floor of ${money(floor)} (cost ${money(service.cost)} plus ${money(service.minProfit)} minimum profit).`
+    ? `Below the cost of ${money(floor, floor < 0.01 ? 4 : 2)}. Enter the cost or more.`
     : null;
 }
 

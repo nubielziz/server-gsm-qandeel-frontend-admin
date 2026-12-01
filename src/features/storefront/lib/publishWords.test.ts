@@ -31,9 +31,9 @@ describe('the word maps against the unions', () => {
     expect(keysOf(RESULT_WORDS)).toEqual([...PUBLISH_RESULT_REASONS].sort());
   });
 
-  it('names the three phrases of the plan: category switched off, floor, address and the title of another listing', () => {
+  it('names the three phrases of the plan: category switched off, cost, address and the title of another listing', () => {
     expect(BLOCK_WORDS.category_inactive).toBe('its category is switched off');
-    expect(BLOCK_WORDS.below_floor).toBe('the typed price is under the floor');
+    expect(BLOCK_WORDS.below_floor).toBe('the typed price is under the cost');
     expect(BLOCK_WORDS.slug_taken).toBe('the address is taken');
     expect(RESULT_WORDS.cost_moved).toBe('the cost changed a lot since the preview');
     expect(FLAG_WORDS.title_taken).toBe('another listing has this title');

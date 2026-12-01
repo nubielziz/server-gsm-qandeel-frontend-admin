@@ -83,10 +83,10 @@ function supplierItems(world: World): AttentionItem[] {
     });
 }
 
-// Services priced below cost plus minimum profit.
+// Services priced below their cost (the one limit on a price, decision 081).
 function floorItems(world: World): AttentionItem[] {
   const below = world.services.filter(
-    (service) => service.status === 'active' && service.price < service.cost + service.minProfit - 0.004,
+    (service) => service.status === 'active' && service.price < service.cost - 1e-9,
   );
   return below.length
     ? [

@@ -1,5 +1,5 @@
 // BulkPriceLines: the preview of a bulk price change: each service with its price now, its price after the change and a warning
-// when the new price falls under the floor. Every figure and every warning is the server's answer; nothing is priced here.
+// when the new price falls under the cost (the lowest price). Every figure and every warning is the server's answer; nothing is priced here.
 import { Badge, DataTable, type DataTableColumn } from '@/components/ui';
 import { money } from '@/lib/format';
 import type { BulkPriceLine } from '../types';
@@ -23,8 +23,8 @@ const COLUMNS: DataTableColumn<BulkPriceLine>[] = [
     render: (line) => <span className="font-medium">{money(line.newPrice)}</span>,
   },
   {
-    key: 'floor',
-    label: 'Floor',
+    key: 'lowest',
+    label: 'Lowest price',
     render: (line) =>
       line.belowFloor ? (
         <Badge tone="warn" icon="alert">

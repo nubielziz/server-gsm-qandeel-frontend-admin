@@ -24,7 +24,7 @@ export function staleServiceRecords(...ids: readonly Id[]): InvalidateTarget[] {
   return [{ resource: 'services' }, ...ids.map((id) => ({ resource: 'services', id }))];
 }
 
-/** Saves a new storefront price. The toast says the price the server stored; a refusal under the floor shows in the dialog. */
+/** Saves a new storefront price. The toast says the price the server stored; a refusal under the cost shows in the dialog. */
 export function useSetRetailPrice() {
   return useApiMutation({
     mutationFn: ({ listing, retailPrice }: { listing: ServiceListing; retailPrice: string }) =>

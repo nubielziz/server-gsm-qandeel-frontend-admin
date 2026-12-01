@@ -18,30 +18,34 @@ const GROUPS: ClientGroup[] = [
 ];
 
 describe('priceDefaults and priceChanges', () => {
-  const saved = { basePrice: '17.2800', minProfit: '0.8100', ownCost: '4.7000' };
-  const boxes = { basePrice: '17.28', minProfit: '0.81', ownCost: '4.70' };
+  const saved = { basePrice: '17.2800', ownCost: '4.7000' };
+  const boxes = { basePrice: '17.28', ownCost: '4.70' };
 
   it('fills the boxes from the saved prices, with at least two decimals', () => {
     expect(priceDefaults(saved)).toEqual(boxes);
-    expect(priceDefaults({ basePrice: '9.0000', minProfit: '0.0125', ownCost: '0.0000' })).toEqual({
+    expect(priceDefaults({ basePrice: '9.0000', ownCost: '0.0000' })).toEqual({
       basePrice: '9.00',
-      minProfit: '0.0125',
       ownCost: '0.00',
     });
   });
 
   it('sends nothing when the boxes still say what is saved, however it is written', () => {
     expect(priceChanges(boxes, saved)).toEqual({});
-    expect(priceChanges({ basePrice: '17.280', minProfit: '0.8100', ownCost: '4.700' }, saved)).toEqual({});
+    expect(priceChanges({ basePrice: '17.280', ownCost: '4.700' }, saved)).toEqual({});
   });
 
   it('sends only the price that changed, as four-decimal text', () => {
     expect(priceChanges({ ...boxes, basePrice: '15' }, saved)).toEqual({ basePrice: '15.0000' });
-    expect(priceChanges({ ...boxes, minProfit: '5' }, saved)).toEqual({ minProfit: '5.0000' });
-    expect(priceChanges({ ...boxes, basePrice: '15', minProfit: '5' }, saved)).toEqual({
+    expect(priceChanges({ ...boxes, basePrice: '15', ownCost: '5' }, saved)).toEqual({
       basePrice: '15.0000',
-      minProfit: '5.0000',
+      ownCost: '5.0000',
     });
+  });
+
+  it('never sends a minimum profit, even for a service that still carries one', () => {
+    const service = { ...saved, minProfit: '0.8100' };
+    expect(priceChanges(boxes, service)).toEqual({});
+    expect(priceChanges({ ...boxes, basePrice: '15' }, service)).not.toHaveProperty('minProfit');
   });
 
   it('sends the own cost as four-decimal text when it changes, and an empty box as 0', () => {

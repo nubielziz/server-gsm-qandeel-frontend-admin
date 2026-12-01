@@ -1,16 +1,15 @@
 // Mock of the service routes (`/admin/services` and `/admin/services/:id`): list with the toolbar and Catalog filters, one service with
-// its parts, create, change and delete. The mock plays the server: it works out the floor and refuses a price under it, refuses to
+// its parts, create, change and delete. The mock plays the server: it works out the floor (the cost) and refuses a price under it, refuses to
 // turn off "Delivered from code stock" while codes are in stock, keeps codes unique, refuses to delete a service that has orders, joins the supplier chain and the shop facts of the other mocks into every row
 // (catalog.ts), and answers 403 for a shop filter the session may not use.
 import { http, HttpResponse, type HttpHandler } from 'msw';
-import { money } from '@/lib/format';
 import { orderStore } from '@/mocks/orders';
 import { serviceJoin, factsOf, passesListFilters, readListFilters } from './serviceFacts';
 import { defaultFieldsOf } from './defaultFields';
 import { toDetail, toService } from './dto';
 import { bodyOf, conflict, idOf, invalid, listAnswer, notFound, signedIn, textOf } from './http';
 import { storedOrder } from './priceGridRoutes';
-import { costOf, floorOf, round } from './pricing';
+import { belowCostMessage, costOf, isBelowFloor, round } from './pricing';
 import { applyQuantity } from './quantityRule';
 import { servicesStore } from './store';
 import type { MockService } from './types';
@@ -63,11 +62,6 @@ function applyFields(row: MockService, body: Record<string, unknown>, problems: 
     const sla = amountOf(body.slaMinutes);
     if (sla !== null && Number.isInteger(sla) && sla >= 1) draft.slaMinutes = sla;
     else problems.push({ field: 'slaMinutes', message: 'Enter minutes, 1 or more.' });
-  }
-  if ('minProfit' in body) {
-    const profit = amountOf(body.minProfit);
-    if (profit !== null && profit >= 0) draft.minProfit = round(profit, 2);
-    else problems.push({ field: 'minProfit', message: 'Enter an amount, 0 or more.' });
   }
   if ('basePrice' in body) {
     const price = amountOf(body.basePrice);
@@ -155,7 +149,6 @@ export const serviceRoutes: HttpHandler[] = [
         stockDelivery: false,
         costWas: null,
         price: 0,
-        minProfit: 0,
         slaMinutes: 60,
         minQty: 1,
         maxQty: 1,
@@ -217,16 +210,13 @@ export const serviceRoutes: HttpHandler[] = [
         if (categoryId !== null && stores.categories.find(categoryId)) draft.categoryId = categoryId;
         else problems.push({ field: 'categoryId', message: 'Choose a category.' });
       }
-      // The demo refused a price under the floor (`setPrice` in 11-state.js); the floor uses the minimum profit being saved.
+      // The one limit on a price (decision 081): not under the cost used, with the own cost being saved. Equal is accepted.
       if (
         'basePrice' in body &&
         problems.every((problem) => problem.field !== 'basePrice') &&
-        draft.price < floorOf(draft) - 0.004
+        isBelowFloor(draft)
       ) {
-        problems.push({
-          field: 'basePrice',
-          message: `Below the floor. Cost ${money(costOf(draft))} plus minimum profit ${money(draft.minProfit)} is ${money(floorOf(draft))}.`,
-        });
+        problems.push({ field: 'basePrice', message: belowCostMessage(draft) });
       }
       if (problems.length > 0) return invalid(problems);
       const taken = stores.services

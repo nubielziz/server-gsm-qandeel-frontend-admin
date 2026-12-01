@@ -28,7 +28,7 @@ export const SOFT_MARKS: Record<PublishSoftFlag, string> = {
   brackets_repaired: 'Brackets repaired',
   marketing_kept: 'Marketing word kept',
   slug_suffixed: 'Address numbered',
-  price_at_floor: 'At the floor',
+  price_at_floor: 'At cost',
   no_brand: 'No brand',
   country_from_group: 'Country from group',
   carrier_no_country: 'No country',

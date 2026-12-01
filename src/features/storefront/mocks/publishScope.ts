@@ -27,7 +27,7 @@ function listedRow(service: MockService, id: number, at: string): PublishItem {
     detected: { title: service.name, slug: '', brand: '', brandKind: null, carrier: '', country: '' },
     edited: false,
     cost: '0.0000',
-    floorPrice: '0.0000',
+    floorPrice: '0.0001',
     rule: null,
     rulePrice: null,
     priceMode: 'keep',

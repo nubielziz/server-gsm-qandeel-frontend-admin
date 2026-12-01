@@ -369,7 +369,6 @@ export async function buildAccountState(): Promise<AccountState> {
       type: s.type.toLowerCase(),
       basePrice: s.price,
       cost: s.cost,
-      minProfit: s.minProfit,
     };
     services.set(service.id, service);
     byCode.set(s.code, service);

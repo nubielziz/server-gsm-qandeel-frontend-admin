@@ -43,9 +43,9 @@ describe('readinessOf', () => {
     });
   });
 
-  it('words a price under the floor and the facts the console cannot fix', () => {
+  it('words a price under the cost and the facts the console cannot fix', () => {
     expect(readinessOf(item({ state: 'blocked', blockedReason: 'below_floor' }))).toMatchObject({
-      why: 'its shop price is under the floor',
+      why: 'its shop price is under the cost',
       next: 'run',
     });
     expect(readinessOf(item({ state: 'blocked', blockedReason: 'supplier_unavailable' }))).toMatchObject({

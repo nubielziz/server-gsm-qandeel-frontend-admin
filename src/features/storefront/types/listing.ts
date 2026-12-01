@@ -19,7 +19,7 @@ export type ListingService = {
 
 /**
  * One listing row of `GET /admin/service-listings`. `retailPrice` is the storefront price of the service, `floorPrice` the
- * lowest price the server accepts for it, and `marginPct`, `orders30d` and `revenue30d` are worked out by the server; the
+ * lowest price the server accepts for it (the service's cost), and `marginPct`, `orders30d` and `revenue30d` are worked out by the server; the
  * console never computes them. A `locked` listing can never go on the public site and `lockedReason` says why.
  * Typed by hand beyond the generated row (the map's row has no `listedAt` or `imageUrl`, and a different `updatedAt`).
  * A service has one listing. `imageUrl` is a root-relative `/store/v1/media/<name>` path.

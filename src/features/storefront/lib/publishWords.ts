@@ -22,7 +22,7 @@ export const BLOCK_WORDS: Record<PublishBlockReason, string> = {
   title_missing: 'it has no title',
   title_too_long: 'the title is over 200 characters',
   price_missing: 'it has no price',
-  below_floor: 'the typed price is under the floor',
+  below_floor: 'the typed price is under the cost',
   slug_taken: 'the address is taken',
 };
 
@@ -38,7 +38,7 @@ export const BLOCK_FIX: Record<PublishBlockReason, string> = {
   title_missing: 'Type a title in the row.',
   title_too_long: 'Shorten the title in the row.',
   price_missing: 'Make a pricing rule and check again, or type a price in the row.',
-  below_floor: 'Type a price at or above the floor, or use the pricing rule.',
+  below_floor: 'Type a price at or above the cost, or use the pricing rule.',
   slug_taken: 'Type another address, or empty the field.',
 };
 
@@ -54,7 +54,7 @@ export const FLAG_WORDS: Record<PublishFlag, string> = {
   brackets_repaired: 'brackets in the name were repaired',
   marketing_kept: 'a marketing word was kept',
   slug_suffixed: 'the address got a number to stay unique',
-  price_at_floor: 'the price was lifted to the floor',
+  price_at_floor: 'the price was lifted to the cost',
   no_brand: 'no brand was found',
   country_from_group: 'the country comes from the supplier group',
   carrier_no_country: 'a carrier with no country',
@@ -91,7 +91,7 @@ export const RESULT_WORDS: Record<PublishResultReason, string> = {
   title_missing: 'it has no title',
   title_too_long: 'the title is over 200 characters',
   price_missing: 'it has no price',
-  below_floor: 'the typed price is under the floor',
+  below_floor: 'the typed price is under the cost',
   cost_moved: 'the cost changed a lot since the preview',
   slug_taken: 'the address is taken',
   failed: 'an unexpected error stopped it',

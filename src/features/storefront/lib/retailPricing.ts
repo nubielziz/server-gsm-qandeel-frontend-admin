@@ -78,7 +78,7 @@ const KIND_WORDS: Record<
   followed: {
     cost_changed: { tone: 'good', icon: 'checkCircle', label: 'Followed the cost' },
     rule_changed: { tone: 'neutral', icon: 'sliders', label: 'Rule changed' },
-    floor_changed: { tone: 'neutral', icon: 'scale', label: 'Floor changed' },
+    floor_changed: { tone: 'neutral', icon: 'scale', label: 'Lowest price changed' },
     fallback: { tone: 'good', icon: 'checkCircle', label: 'Followed the cost' },
   },
   detached: { fallback: { tone: 'warn', icon: 'alert', label: 'Stopped following' } },
@@ -129,7 +129,7 @@ export function noRuleText(count: number): string {
   return `${num(count)} ${count === 1 ? 'service has' : 'services have'} no rule left and ${count === 1 ? 'keeps' : 'keep'} the current price.`;
 }
 
-/** The note for prices a preview holds at their floor. */
+/** The note for prices a preview holds at their cost (the lowest price there is). */
 export function atFloorText(count: number): string {
-  return `${num(count)} ${count === 1 ? 'price is' : 'prices are'} held at their floor: the margin is under what the floor allows.`;
+  return `${num(count)} ${count === 1 ? 'price is' : 'prices are'} held at their cost: the rule would price them lower.`;
 }

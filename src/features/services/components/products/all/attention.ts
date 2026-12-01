@@ -8,7 +8,7 @@ import type { AttentionReason, Service } from '../../../types';
 /** The words of each reason, and the hint that says what to do. */
 export const ATTENTION_WORDS: Record<AttentionReason, { word: string; hint: string }> = {
   no_supplier: { word: 'No supplier', hint: 'Orders cannot be sent: connect a supplier in API Connection.' },
-  below_floor: { word: 'Below floor', hint: 'The merchant price is under cost plus minimum profit.' },
+  below_floor: { word: 'Below cost', hint: 'The merchant price is under the cost.' },
   price_proposal: { word: 'Price waiting', hint: 'A new shop price waits to be applied or kept.' },
   publish_failed: { word: 'Publish failed', hint: 'The last try to put it on the shop was refused.' },
 };

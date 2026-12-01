@@ -63,13 +63,12 @@ export function datesText(rule: Pick<PricingRule, 'startsAt' | 'endsAt'>): strin
   return '';
 }
 
-/** The small print under a rule's adjustment: the rounding, the profit it keeps and its priority. */
-export function ruleDetails(rule: Pick<PricingRule, 'rounding' | 'minProfit' | 'priority'>): string {
+/** The small print under a rule's adjustment: the rounding and its priority. */
+export function ruleDetails(rule: Pick<PricingRule, 'rounding' | 'priority'>): string {
   const parts: string[] = [];
   if (rule.rounding !== 'none') {
     parts.push(ROUNDING_OPTIONS.find((option) => option.value === rule.rounding)?.label ?? rule.rounding);
   }
-  if (Number(rule.minProfit) !== 0) parts.push(`keeps ${money(rule.minProfit)} profit`);
   parts.push(`priority ${rule.priority}`);
   return parts.join(' · ');
 }

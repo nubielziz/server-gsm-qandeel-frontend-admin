@@ -51,14 +51,13 @@ export type MockAccount = {
 /** A fixed price as stored: the join with the service and the rank price are worked out when it is read. */
 export type MockPrice = Pick<AccountPrice, 'id' | 'serviceId' | 'clientId' | 'price' | 'note' | 'createdAt'>;
 
-/** The service catalog the mock prices against (cost and minimum profit set the floor). */
+/** The service catalog the mock prices against (its cost is the floor). */
 export type MockService = {
   id: number;
   name: string;
   type: string;
   basePrice: number;
   cost: number;
-  minProfit: number;
 };
 
 /** A data request as the mock keeps it. */

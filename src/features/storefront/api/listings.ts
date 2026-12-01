@@ -46,7 +46,7 @@ export function createListing(body: CreateListingBody, init?: ApiInit): Promise<
 /**
  * Changes a listing: the "On the site" switch (`isListed`), the retail price dialog (`retailPrice`) and the editor (title,
  * slug, summary, Markdown bodies, delivery note, search texts, and the facts of the service: brand, carrier, country,
- * featured, position). At least one field. The server refuses a price under the floor, a service that cannot be listed, a
+ * featured, position). At least one field. The server refuses a price under the cost, a service that cannot be listed, a
  * slug that is not lower-case words with hyphens (422) or already used (409), and says why.
  * @route PATCH /admin/service-listings/:id
  */

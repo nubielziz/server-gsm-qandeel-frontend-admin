@@ -28,7 +28,7 @@ function refusalFor(error: unknown, words: (error: ApiError) => Refusals): Refus
   return words(error);
 }
 
-// The base price first (the shop floor starts from it), then the group prices. A refused base price does not stop the group prices.
+// The base price first, then the group prices. A refused base price does not stop the group prices.
 async function sendRow(plan: RowPlan): Promise<RowOutcome> {
   const saved: GridCell[] = [];
   const refused: Refusals = {};

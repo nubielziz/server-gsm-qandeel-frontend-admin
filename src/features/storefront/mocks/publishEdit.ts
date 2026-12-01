@@ -81,7 +81,7 @@ function readPrice(
     else if (Number(text) < Number(item.floorPrice))
       problems.push({
         field: 'retailPrice',
-        message: `Below the storefront floor of $${moneyInput(item.floorPrice)}.`,
+        message: `Below the cost of $${moneyInput(item.floorPrice)}. Enter the cost or more.`,
       });
     else {
       const flags = next.flags.filter((flag) => flag !== 'price_kept' && flag !== 'price_at_floor');

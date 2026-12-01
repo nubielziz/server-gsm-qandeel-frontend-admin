@@ -19,7 +19,6 @@ export type RuleValues = {
   percent: string;
   fixed: string;
   rounding: PricingRounding;
-  minProfit: string;
   priority: string;
   startsAt: string;
   endsAt: string;
@@ -36,7 +35,6 @@ export function ruleValues(rule?: PricingRule): RuleValues {
     percent: rule && Number(rule.percent) !== 0 ? String(Number(rule.percent)) : '',
     fixed: amount(rule?.fixed),
     rounding: rule?.rounding ?? 'none',
-    minProfit: amount(rule?.minProfit),
     priority: String(rule?.priority ?? 100),
     startsAt: rule?.startsAt ? dayOf(rule.startsAt) : '',
     endsAt: rule?.endsAt ? dayOf(rule.endsAt) : '',
@@ -44,7 +42,7 @@ export function ruleValues(rule?: PricingRule): RuleValues {
 }
 
 /** The inputs of the rule dialog that sit in its "More options" fold (decision 035). */
-export const RULE_FOLDED_FIELDS = ['priority', 'rounding', 'minProfit', 'startsAt', 'endsAt'] as const;
+export const RULE_FOLDED_FIELDS = ['priority', 'rounding', 'startsAt', 'endsAt'] as const;
 
 /** True when a rule being edited holds a value in a folded input that is not the default of a new rule, so its fold starts open. */
 export function hasCustomRuleOptions(rule?: PricingRule): boolean {
@@ -82,7 +80,7 @@ export function buildRuleBody(values: RuleValues): RuleBodyResult {
   if (values.scope !== 'global' && !/^\d+$/.test(values.targetId)) {
     return { error: `Choose the ${values.scope}.`, field: 'targetId' };
   }
-  for (const field of ['percent', 'fixed', 'minProfit'] as const) {
+  for (const field of ['percent', 'fixed'] as const) {
     if (values[field].trim() !== '' && !isMoneyText(values[field])) {
       return { error: 'Enter a number such as 2 or 0.50.', field };
     }
@@ -103,7 +101,8 @@ export function buildRuleBody(values: RuleValues): RuleBodyResult {
       percent: amountOrZero(values.percent),
       fixed: amountOrZero(values.fixed),
       rounding: values.rounding,
-      minProfit: amountOrZero(values.minProfit),
+      // The server still wants the key, but a rule no longer holds a minimum profit (decision 081): always zero.
+      minProfit: '0.0000',
       priority: Number(values.priority),
       // Dates are whole days of the admin's calendar: a promo starts at the first moment of its first day and ends at the
       // last moment of its last day.
@@ -113,10 +112,10 @@ export function buildRuleBody(values: RuleValues): RuleBodyResult {
   };
 }
 
-/** Only the fields of `body` that differ from the rule, so an edit sends what the admin changed. */
+/** Only the fields of `body` that differ from the rule, so an edit sends what the admin changed. `minProfit` is never sent on an edit. */
 export function changedRuleFields(body: CreatePricingRuleBody, rule: PricingRule): UpdatePricingRuleBody {
   const changes: UpdatePricingRuleBody = {};
-  const same: Record<keyof CreatePricingRuleBody, boolean> = {
+  const same: Record<Exclude<keyof CreatePricingRuleBody, 'minProfit'>, boolean> = {
     scope: body.scope === rule.scope,
     targetId: body.targetId === (rule.targetId ?? null),
     groupId: body.groupId === (rule.groupId ?? null),
@@ -124,12 +123,11 @@ export function changedRuleFields(body: CreatePricingRuleBody, rule: PricingRule
     percent: sameMoney(body.percent, rule.percent),
     fixed: sameMoney(body.fixed, rule.fixed),
     rounding: body.rounding === rule.rounding,
-    minProfit: sameMoney(body.minProfit, rule.minProfit),
     priority: body.priority === rule.priority,
     startsAt: (body.startsAt ? dayOf(body.startsAt) : null) === (rule.startsAt ? dayOf(rule.startsAt) : null),
     endsAt: (body.endsAt ? dayOf(body.endsAt) : null) === (rule.endsAt ? dayOf(rule.endsAt) : null),
   };
-  for (const key of Object.keys(same) as (keyof CreatePricingRuleBody)[]) {
+  for (const key of Object.keys(same) as (keyof typeof same)[]) {
     if (!same[key]) Object.assign(changes, { [key]: body[key] });
   }
   return changes;

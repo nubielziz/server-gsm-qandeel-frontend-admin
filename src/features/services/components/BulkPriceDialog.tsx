@@ -1,6 +1,6 @@
 // BulkPriceDialog: "Bulk price change" in two steps (`POST /admin/services/bulk-price/preview`, then `/apply` with the same body).
 // Step one picks the services (a category or the ticked ones) and the change; Preview shows every old and new price with the
-// server's below-floor warnings; Apply saves them. The map adds this action; the demo changed prices one service at a time.
+// server's under-cost warnings; Apply saves them. The map adds this action; the demo changed prices one service at a time.
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button, dialogSubmit, FormDialog } from '@/components/ui';
@@ -113,8 +113,8 @@ export function BulkPriceDialog({ selectedIds, type, categoryId, onClose, onAppl
           </p>
           {under > 0 && (
             <p className="rounded-md bg-warn-bg p-2.5 text-sm text-warn-fg">
-              {servicesText(under)} would end under their floor. Orders are charged the floor price until the
-              price is raised.
+              {servicesText(under)} would end under their cost. Orders are charged the cost until the price is
+              raised.
             </p>
           )}
           <BulkPriceLines lines={previewed.result.lines} />

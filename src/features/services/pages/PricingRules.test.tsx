@@ -90,7 +90,11 @@ describe('the rules table', () => {
     expect(row.getByText('−2%')).toBeInTheDocument();
     expect(row.getByText('priority 100')).toBeInTheDocument();
     expect(row.getByText('On')).toBeInTheDocument();
-    expect(screen.getByText('Floor policy')).toBeInTheDocument();
+    expect(screen.getByText('Price limit')).toBeInTheDocument();
+    expect(
+      screen.getByText(/A price can be any amount from the cost up; selling under the cost is refused\./),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/minimum profit/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Set a group price from the row menu of a service/)).toBeInTheDocument();
   });
 
@@ -126,7 +130,7 @@ describe('the rules table', () => {
 });
 
 describe('New rule and Edit rule: fewer inputs (decision 035)', () => {
-  const FOLDED = ['Priority', 'Rounding', 'Minimum profit (USD)', 'Starts', 'Ends'];
+  const FOLDED = ['Priority', 'Rounding', 'Starts', 'Ends'];
 
   async function openNew(user: ReturnType<typeof userEvent.setup>) {
     await user.click(await screen.findByRole('button', { name: 'New rule' }));
@@ -135,7 +139,7 @@ describe('New rule and Edit rule: fewer inputs (decision 035)', () => {
     return dialog;
   }
 
-  it('shows Applies to, the target, Type, Rank, Percentage and Fixed amount, and folds the other five away, closed', async () => {
+  it('shows Applies to, the target, Type, Rank, Percentage and Fixed amount, and folds the other four away, closed', async () => {
     const user = userEvent.setup();
     await openProducts(RULES);
     const dialog = await openNew(user);
@@ -150,6 +154,7 @@ describe('New rule and Edit rule: fewer inputs (decision 035)', () => {
     for (const label of FOLDED) expect(dialog.getByLabelText(label)).not.toBeVisible();
     await user.click(fold);
     for (const label of FOLDED) expect(dialog.getByLabelText(label)).toBeVisible();
+    expect(dialog.queryByLabelText(/Minimum profit/)).not.toBeInTheDocument();
     expect(dialog.getByLabelText('Priority')).toHaveValue('100');
     expect(dialog.getByRole('combobox', { name: 'Rounding' })).toHaveDisplayValue('No rounding');
   });
@@ -376,8 +381,15 @@ describe('New rule and Edit rule', () => {
     expect(dialog.getByText(/Could not load ranks\./)).toBeInTheDocument();
   });
 
-  it('edits a rule, sending only the field that changed', async () => {
+  it('edits a rule, sending only the field that changed and never a minimum profit', async () => {
     const user = userEvent.setup();
+    const bodies: unknown[] = [];
+    mockServer.use(
+      http.patch('*/admin/pricing-rules/:id', async ({ request }) => {
+        bodies.push(await request.clone().json());
+        return undefined;
+      }),
+    );
     await openProducts(RULES);
     const row = await ruleRow('Carrier unlock (category)');
     await user.click(row.getByRole('button', { name: 'Edit rule 1' }));
@@ -387,6 +399,7 @@ describe('New rule and Edit rule', () => {
     await user.type(dialog.getByRole('textbox', { name: 'Percentage' }), '3');
     await user.click(dialog.getByRole('button', { name: 'Save rule' }));
     expect(await screen.findByText('Rule saved')).toBeInTheDocument();
+    expect(bodies).toEqual([{ percent: '3.0000' }]);
     expect(await getPricingRule(1)).toMatchObject({ percent: '3.0000', kind: 'discount', priority: 100 });
     expect(await (await ruleRow('Carrier unlock (category)')).findByText('−3%')).toBeInTheDocument();
   });

@@ -1,5 +1,5 @@
 // Maps what the mock server keeps (the demo's numbers) to the API's shapes: a service with its worked-out floor, margin and
-// "below floor" and the Catalog join (supplier chain, shop page and price, what needs attention), the service detail, a category, a
+// "below cost" and the Catalog join (supplier chain, shop page and price, what needs attention), the service detail, a category, a
 // rule and a masked inventory code.
 import { toMoney } from '@/mocks/seed';
 import type { InventoryCode, PricingRule, Service, ServiceCategory, ServiceDetail } from '../types';
@@ -31,7 +31,8 @@ export function toService(stores: Stores, row: MockService, join: ServiceJoin): 
     stockDelivery: row.stockDelivery,
     stockAvailable: stockAvailableOf(stores, row.id),
     costChangedFrom: row.costWas === null ? null : toMoney(row.costWas),
-    minProfit: toMoney(row.minProfit),
+    // The minimum profit is gone (decision 081): the server always says zero.
+    minProfit: toMoney(0),
     floorPrice: toMoney(floorOf(row)),
     marginPct: toMoney(marginOf(row)),
     belowFloor: isBelowFloor(row),

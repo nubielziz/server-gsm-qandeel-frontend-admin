@@ -44,7 +44,7 @@ describe('listPriceGrid', () => {
     ]);
   });
 
-  it('gives every figure of a row the server works out: cost, margins, floor, the shop price and one price per rank', async () => {
+  it('gives every figure of a row the server works out: cost, margins, lowest price, the shop price and one price per rank', async () => {
     const { data } = await listPriceGrid({ q: 'AT&T' });
     expect(data).toHaveLength(1);
     expect(data[0]).toMatchObject({
@@ -57,7 +57,7 @@ describe('listPriceGrid', () => {
       costChangedFrom: null,
       basePrice: '17.2800',
       baseMargin: '3.7800',
-      floorPrice: '14.3100',
+      floorPrice: '13.5000',
       belowFloor: false,
       retailPrice: '25.9900',
       retailPriceSource: 'manual',
@@ -72,7 +72,7 @@ describe('listPriceGrid', () => {
     ]);
   });
 
-  it('says where a shop price comes from, and when the cost moved or the price is under its floor', async () => {
+  it('says where a shop price comes from, and when the cost moved or the price is under its cost', async () => {
     expect((await listPriceGrid({ q: 'Apple Warranty' })).data[0]).toMatchObject({
       id: APPLE_WARRANTY,
       retailPriceSource: 'rule',

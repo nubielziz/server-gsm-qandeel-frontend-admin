@@ -98,10 +98,10 @@ describe('describeAttention', () => {
     expect(view(unused).meta).toBe('Below the $150 minimum');
   });
 
-  it('services below the floor: the first two names', () => {
+  it('services below their cost: the first two names', () => {
     expect(view(sample('services_below_floor'))).toEqual({
-      title: '1 service is priced below cost plus minimum profit',
-      meta: 'Chimera Tool 1 Month (supplier cost changed). Orders are charged the floor price until you update it',
+      title: '1 service is priced below cost',
+      meta: 'Chimera Tool 1 Month (supplier cost changed). Orders are charged the cost until you update the price',
       action: { label: 'Fix pricing', page: 'products', to: '/products?view=all&show=attention' },
     });
     const many = {
@@ -109,7 +109,7 @@ describe('describeAttention', () => {
       count: 3,
       serviceNames: ['A', 'B', 'C'],
     } as AttentionItem;
-    expect(view(many).title).toBe('3 services are priced below cost plus minimum profit');
+    expect(view(many).title).toBe('3 services are priced below cost');
     expect(view(many).meta.startsWith('A, B (supplier cost changed).')).toBe(true);
   });
 

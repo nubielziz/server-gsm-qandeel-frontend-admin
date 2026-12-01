@@ -10,7 +10,7 @@ export type PricedService = {
   /** `imei`, `server`, `remote` or `file`. */
   type?: string;
   basePrice: Money | null;
-  /** The lowest price the server accepts for the service (cost plus minimum profit). */
+  /** The lowest price the server accepts for the service: its cost (decision 081). */
   floorPrice: Money | null;
 };
 

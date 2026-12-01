@@ -410,7 +410,7 @@ describe('the table of rows', () => {
     expect(att.getByText('Apple · AT&T · US')).toBeInTheDocument();
     expect(att.getByText('$13.50')).toBeInTheDocument();
     expect(att.getByText('$16.99')).toBeInTheDocument();
-    expect(att.getByText('Floor $15.74')).toBeInTheDocument();
+    expect(att.getByText('Lowest $13.50')).toBeInTheDocument();
     expect(att.getByText('Rule')).toBeInTheDocument();
     expect(att.getByText('On')).toBeInTheDocument();
   });

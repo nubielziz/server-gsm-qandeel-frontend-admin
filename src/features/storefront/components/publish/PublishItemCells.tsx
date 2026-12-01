@@ -32,14 +32,14 @@ export function PublishFacts({ item }: { item: PublishItem }) {
 const PRICE_TAG: Record<PublishPriceMode, string> = { rule: 'Rule', manual: 'Typed', keep: 'Kept' };
 
 /**
- * The shop price (`amount`, or "–"), "Floor $x" under it, a small word for where it comes from and, for a row that replaces a typed
+ * The shop price (`amount`, or "–"), "Lowest $x" (the cost) under it, a small word for where it comes from and, for a row that replaces a typed
  * price, "replaces $x". `amount` is the price apply would store, or the price a published row got.
  */
 export function PublishPriceCell({ item, amount }: { item: PublishItem; amount: Money | null }) {
   return (
     <div className="text-end">
       <p className="tabular-nums">{amount === null ? '–' : price(amount)}</p>
-      <p className="text-xs text-ink3">Floor {price(item.floorPrice)}</p>
+      <p className="text-xs text-ink3">Lowest {price(item.floorPrice)}</p>
       <span className="mt-0.5 flex flex-wrap justify-end gap-x-2 text-xs italic text-ink3">
         {amount !== null && <span>{PRICE_TAG[item.priceMode]}</span>}
         {item.replacesPrice !== null && (

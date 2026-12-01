@@ -40,7 +40,7 @@ export function QuickAddReview({
       </p>
       <ul className="list-disc space-y-1 ps-5 text-sm text-ink2">
         <li>Each becomes a service in a category named after its group. Missing categories are created.</li>
-        <li>Price for merchants: the supplier&rsquo;s cost plus the default minimum profit.</li>
+        <li>Price for merchants: the supplier&rsquo;s cost plus 6% (you can change it).</li>
         {publish && <li>They are also published to the shop at the retail pricing rules&rsquo; prices.</li>}
         <li>Order fields and quantities are copied from the supplier.</li>
         <li>Services already in the console are not changed.</li>

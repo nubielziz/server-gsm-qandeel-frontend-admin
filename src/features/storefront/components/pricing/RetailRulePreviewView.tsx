@@ -1,5 +1,5 @@
 // RetailRulePreviewView: step two of the rule dialog: what the follow pass would do once the rule is saved, in the server's
-// own figures: how many prices change, up and down, which are held at their floor, the services left with no rule, and the
+// own figures: how many prices change, up and down, which are held at their cost, the services left with no rule, and the
 // biggest changes. It draws the preview it is given and works out nothing.
 import { Button } from '@/components/ui';
 import { num } from '@/lib/format';

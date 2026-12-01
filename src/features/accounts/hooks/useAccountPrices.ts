@@ -37,7 +37,7 @@ export function useServiceOptions(enabled = true) {
 const NO_ERROR_TOAST = () => false as const;
 const pricesOf = (id?: number) => [{ resource: 'client-prices', id }];
 
-/** Sets a fixed price; the server refuses one below the floor, and the dialog shows why under the price. */
+/** Sets a fixed price; the server refuses one below the cost, and the dialog shows why under the price. */
 export function useCreatePrice() {
   return useApiMutation({
     mutationFn: ({ body }: { body: CreateAccountPriceBody; serviceName: string; accountName: string }) =>

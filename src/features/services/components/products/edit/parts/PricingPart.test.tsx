@@ -1,5 +1,5 @@
-// Tests for the Set Pricing part of the edit view, opened through the whole page against the dev mock API: the credit and the minimum profit with
-// the cost, floor and margin the server worked out, its refusal of a price under the floor (shown under the box), what a save sends (only
+// Tests for the Set Pricing part of the edit view, opened through the whole page against the dev mock API: the credit and Your cost with
+// the cost used and margin the server worked out, its refusal of a price under the cost (shown under the box), what a save sends (only
 // what changed, the price before the rank prices), the fixed price of each rank with what it pays now, the retail price the form loaded
 // (`retailPriceSeen`, always sent back so the server keeps a retail price that moved after the part opened), and what a role may change.
 import { screen, waitFor, within } from '@testing-library/react';
@@ -21,8 +21,8 @@ afterEach(() => vi.restoreAllMocks());
 
 type User = ReturnType<typeof userEvent.setup>;
 
-const AT_T = 5; // IMEI-ATT-USA, "AT&T USA Premier Unlock": cost 13.50, base 17.28, minimum profit 0.81, VIP fixed at 15.90
-const CHIMERA = 17; // SRV-CHM-1M, "Chimera Tool 1 Month": the supplier moved its cost from 17.00 to 20.99
+const AT_T = 5; // IMEI-ATT-USA, "AT&T USA Premier Unlock": cost 13.50, base 17.28, VIP fixed at 15.90
+const CHIMERA = 17; // SRV-CHM-1M, "Chimera Tool 1 Month": the supplier moved its cost from 17.00 to 19.80
 const RETAIL = 9;
 
 /** Clears a box and types into it. */
@@ -47,14 +47,15 @@ async function openPricing(id = AT_T, type = 'imei', options: { permissions?: st
 }
 
 describe('Set Pricing: the price', () => {
-  it('shows the credit, the minimum profit and the cost, floor and margin the server worked out', async () => {
+  it('shows the credit, Your cost, and the cost used and margin the server worked out: no minimum profit, no floor row', async () => {
     const form = await openPricing();
     expect(form.getByRole('textbox', { name: 'Credit' })).toHaveValue('17.28');
-    expect(form.getByRole('textbox', { name: 'Minimum profit' })).toHaveValue('0.81');
+    expect(form.queryByRole('textbox', { name: 'Minimum profit' })).not.toBeInTheDocument();
+    expect(form.queryByText(/minimum profit/i)).not.toBeInTheDocument();
+    expect(form.queryByText('Floor')).not.toBeInTheDocument();
     expect(form.getByText('Cost used')).toBeInTheDocument();
     expect(form.queryByText('Supplier cost')).not.toBeInTheDocument();
     expect(form.getByText('$13.50')).toBeInTheDocument();
-    expect(form.getByText('$14.31')).toBeInTheDocument();
     expect(form.getByText('21.9%')).toBeInTheDocument();
   });
 
@@ -75,30 +76,32 @@ describe('Set Pricing: the price', () => {
     );
     expect(
       form.getByText(
-        "The larger of your cost and the supplier's cost. Shop price rules and the floor start from it.",
+        "The larger of your cost and the supplier's cost. Shop price rules start from it, and no price can go under it.",
       ),
-    ).toBeInTheDocument();
-    expect(
-      form.getByText('The floor is the cost used plus this amount.', { exact: false }),
     ).toBeInTheDocument();
   });
 
-  it('saves Your cost alone, and the cost used becomes the larger of the two, with the floor from it', async () => {
+  it('saves Your cost alone, and the cost used becomes the larger of the two', async () => {
     const user = userEvent.setup();
     const requests = recordRequests();
     const form = await openPricing();
     await retype(user, form.getByRole('textbox', { name: 'Your cost' }), '20');
     await user.click(form.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Cost updated')).toBeInTheDocument();
-    expect(screen.getByText(/now uses a cost of \$20\.00\. Floor \$20\.81/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /now uses a cost of \$20\.00\. Margin .*\. It is still under the cost, so orders are charged the cost\./,
+      ),
+    ).toBeInTheDocument();
     const patches = requests.sent().filter((one) => one.method === 'PATCH');
     expect(patches.map((one) => one.body)).toEqual([{ ownCost: '20.0000' }]);
     expect(await getService(AT_T)).toMatchObject({
       ownCost: '20.0000',
       cost: '20.0000',
-      floorPrice: '20.8100',
+      floorPrice: '20.0000',
     });
-    expect(await form.findByText('$20.81')).toBeInTheDocument();
+    expect(await form.findByText('$20.00')).toBeInTheDocument();
+    expect(form.getByText('Under the cost: orders are charged the cost.')).toBeInTheDocument();
     expect(form.getByRole('textbox', { name: 'Your cost' })).toHaveValue('20.00');
     expect(form.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
@@ -147,7 +150,7 @@ describe('Set Pricing: the price', () => {
   it('shows what the supplier changed the cost from', async () => {
     const form = await openPricing(CHIMERA, 'server');
     expect(form.getByText('(was $17.00)')).toBeInTheDocument();
-    expect(form.getByText('$20.99')).toBeInTheDocument();
+    expect(form.getByText('$19.80')).toBeInTheDocument();
   });
 
   it('keeps Save off until something changes, and off again when the change is typed back', async () => {
@@ -162,31 +165,29 @@ describe('Set Pricing: the price', () => {
     expect(save).toBeDisabled();
   });
 
-  it('saves a new credit, says so, and reads the floor and margin from the server again', async () => {
+  it('saves a new credit, says so, and reads the margin from the server again', async () => {
     const user = userEvent.setup();
     const form = await openPricing();
     await retype(user, form.getByRole('textbox', { name: 'Credit' }), '15');
     await user.click(form.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Price updated')).toBeInTheDocument();
     expect(
-      screen.getByText('AT&T USA Premier Unlock is now $15.00. Floor $14.31, margin 10%. New orders use it.'),
+      screen.getByText('AT&T USA Premier Unlock is now $15.00. Margin 10%. New orders use it.'),
     ).toBeInTheDocument();
     expect((await getService(AT_T)).basePrice).toBe('15.0000');
     expect(await form.findByText('Saved')).toBeInTheDocument();
     expect(form.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
-  it('shows the server’s refusal of a credit under the floor under the box and keeps the edit', async () => {
+  it('shows the server’s refusal of a credit under the cost under the box and keeps the edit', async () => {
     const user = userEvent.setup();
     const form = await openPricing();
     const credit = form.getByRole('textbox', { name: 'Credit' });
-    await retype(user, credit, '14');
+    await retype(user, credit, '13.49');
     await user.click(form.getByRole('button', { name: 'Save' }));
-    expect(
-      await form.findByText('Below the floor. Cost $13.50 plus minimum profit $0.81 is $14.31.'),
-    ).toBeInTheDocument();
+    expect(await form.findByText('Below the cost of $13.50. Enter the cost or more.')).toBeInTheDocument();
     expect(credit).toHaveAttribute('aria-invalid', 'true');
-    expect(credit).toHaveValue('14');
+    expect(credit).toHaveValue('13.49');
     expect(form.getByRole('button', { name: 'Save' })).toBeEnabled();
     expect((await getService(AT_T)).basePrice).toBe('17.2800');
   });
@@ -200,23 +201,21 @@ describe('Set Pricing: the price', () => {
     expect((await getService(AT_T)).basePrice).toBe('17.2800');
   });
 
-  it('sends only what changed: a new minimum profit raises the floor and the part says the credit is under it', async () => {
+  it('accepts a credit equal to the cost and sends only what changed, never a minimum profit', async () => {
     const user = userEvent.setup();
     const requests = recordRequests();
     const form = await openPricing();
-    await retype(user, form.getByRole('textbox', { name: 'Minimum profit' }), '5');
+    await retype(user, form.getByRole('textbox', { name: 'Credit' }), '13.5');
     await user.click(form.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText(/Floor \$18\.50, margin 21\.9%\./)).toBeInTheDocument();
-    expect(screen.getByText(/It is still under the floor/)).toBeInTheDocument();
+    expect(await screen.findByText('Price updated')).toBeInTheDocument();
+    expect(screen.queryByText(/It is still under the cost/)).not.toBeInTheDocument();
     expect(await getService(AT_T)).toMatchObject({
-      basePrice: '17.2800',
-      minProfit: '5.0000',
-      belowFloor: true,
+      basePrice: '13.5000',
+      minProfit: '0.0000',
+      belowFloor: false,
     });
     const patches = requests.sent().filter((one) => one.method === 'PATCH');
-    expect(patches.map((one) => one.body)).toEqual([{ minProfit: '5.0000' }]);
-    expect(await form.findByText('$18.50')).toBeInTheDocument();
-    expect(form.getByText('Under the floor: orders are charged the floor price.')).toBeInTheDocument();
+    expect(patches.map((one) => one.body)).toEqual([{ basePrice: '13.5000' }]);
   });
 });
 
@@ -390,13 +389,11 @@ describe('Set Pricing: one Save for the whole part', () => {
     const form = await openPricing();
     await form.findByRole('textbox', { name: 'Fixed price for VIP' });
     const requests = recordRequests();
-    await retype(user, form.getByRole('textbox', { name: 'Credit' }), '14');
+    await retype(user, form.getByRole('textbox', { name: 'Credit' }), '13');
     const wholesale = form.getByRole('textbox', { name: 'Fixed price for Wholesale' });
     await user.type(wholesale, '16.25');
     await user.click(form.getByRole('button', { name: 'Save' }));
-    expect(
-      await form.findByText('Below the floor. Cost $13.50 plus minimum profit $0.81 is $14.31.'),
-    ).toBeInTheDocument();
+    expect(await form.findByText('Below the cost of $13.50. Enter the cost or more.')).toBeInTheDocument();
     expect(requests.sent().filter((one) => one.method === 'PUT')).toHaveLength(0);
     expect(wholesale).toHaveValue('16.25');
     expect((await getService(AT_T)).groupPrices).toHaveLength(1);

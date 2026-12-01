@@ -32,8 +32,8 @@ beforeEach(async () => {
 afterEach(() => vi.restoreAllMocks());
 
 // Records of the mock seed (taken from the demo; see mocks/seed.ts).
-const ATT = 5; // AT&T USA Premier Unlock: cost 13.50, minimum profit 0.81, price 17.28, a VIP group price
-const CHIMERA = 17; // priced under its floor
+const ATT = 5; // AT&T USA Premier Unlock: cost 13.50, price 17.28, a VIP group price
+const CHIMERA = 17; // priced under its cost
 const Z3X = 15; // has orders and a custom field
 const APPLE = 1; // a category with four services
 
@@ -65,7 +65,7 @@ describe('listServices', () => {
     expect(Number(page.data[0].basePrice)).toBeGreaterThanOrEqual(Number(page.data[1].basePrice));
   });
 
-  it('gives the figures the server worked out: floor, margin and below floor', async () => {
+  it('gives the figures the server worked out: lowest price (the cost), margin and below cost', async () => {
     const [chimera] = (await listServices({ q: 'Chimera' })).data;
     expect(chimera).toMatchObject({
       id: CHIMERA,
@@ -76,8 +76,8 @@ describe('listServices', () => {
       basePrice: '19.5000',
       cost: '19.8000',
       costChangedFrom: '17.0000',
-      minProfit: '1.1900',
-      floorPrice: '20.9900',
+      minProfit: '0.0000',
+      floorPrice: '19.8000',
       belowFloor: true,
       slaMinutes: 10,
       category: { name: 'Licenses' },
@@ -87,7 +87,7 @@ describe('listServices', () => {
     expect(Number(chimera.marginPct)).toBeLessThan(0);
   });
 
-  it('filters the services below their floor, and counts them with a one-row call', async () => {
+  it('filters the services below their cost, and counts them with a one-row call', async () => {
     const below = await listServices({ start: 0, end: 1, filters: { belowFloor: true, status: 'active' } });
     expect(below.total).toBe(1);
     expect(below.data[0].id).toBe(CHIMERA);
@@ -175,7 +175,7 @@ describe('createService', () => {
     basePrice: '2.5000',
   };
 
-  it('posts the body and gets the new service back, with its floor worked out', async () => {
+  it('posts the body and gets the new service back, with its lowest price worked out', async () => {
     const requests = recordRequests();
     const created = await createService(body);
     expect(requests.last()).toMatchObject({ method: 'POST', body });
@@ -184,7 +184,8 @@ describe('createService', () => {
       name: 'New Check',
       code: 'IMEI-NEW-1',
       status: 'active',
-      floorPrice: '0.0000',
+      // A service with no cost has the smallest floor there is.
+      floorPrice: '0.0001',
     });
     expect((await getService(created.id)).slaMinutes).toBe(15);
   });
@@ -333,16 +334,16 @@ describe('the code stock fields', () => {
     });
   });
 
-  it('uses the larger of the own cost and the supplier’s cost as the cost, and the floor starts from it', async () => {
+  it('uses the larger of the own cost and the supplier’s cost as the cost, and the lowest price is that cost', async () => {
     expect(await updateService(ATT, { ownCost: '5.0000' })).toMatchObject({
       ownCost: '5.0000',
       cost: '13.5000',
-      floorPrice: '14.3100',
+      floorPrice: '13.5000',
     });
     expect(await updateService(ATT, { ownCost: '20.0000' })).toMatchObject({
       ownCost: '20.0000',
       cost: '20.0000',
-      floorPrice: '20.8100',
+      floorPrice: '20.0000',
       belowFloor: true,
     });
     expect(await updateService(ATT, { ownCost: '0' })).toMatchObject({ ownCost: '0.0000', cost: '13.5000' });
@@ -525,21 +526,29 @@ describe('updateService', () => {
     expect((await updateService(ATT, { executionMode: 'manual' })).executionMode).toBe('manual');
   });
 
-  it('returns the floor and margin after a price change', async () => {
+  it('returns the lowest price and margin after a price change', async () => {
     expect(await updateService(ATT, { basePrice: '15.0000' })).toMatchObject({
       basePrice: '15.0000',
-      floorPrice: '14.3100',
+      floorPrice: '13.5000',
       marginPct: '10.0000',
       belowFloor: false,
     });
   });
 
-  it('refuses a price under the floor with a message on the price field', async () => {
-    const error = await updateService(ATT, { basePrice: '14.0000' }).catch((e: unknown) => e);
+  it('refuses a price under the cost with a message on the price field, and accepts the cost itself', async () => {
+    const error = await updateService(ATT, { basePrice: '13.4900' }).catch((e: unknown) => e);
     expect(error).toMatchObject({ status: 422 });
     expect((error as ApiError).fieldErrors.basePrice).toEqual([
-      'Below the floor. Cost $13.50 plus minimum profit $0.81 is $14.31.',
+      'Below the cost of $13.50. Enter the cost or more.',
     ]);
+    expect(await updateService(ATT, { basePrice: '13.5000' })).toMatchObject({
+      basePrice: '13.5000',
+      belowFloor: false,
+    });
+  });
+
+  it('answers a minimum profit of zero whatever the body says', async () => {
+    expect(await updateService(ATT, { minProfit: '5.0000' })).toMatchObject({ minProfit: '0.0000' });
   });
 });
 
@@ -747,9 +756,21 @@ describe('the parts of a service', () => {
     expect(await replaceServiceGroupPrices(ATT, { prices, retailPriceSeen: null })).toEqual(prices);
     expect(requests.last()).toMatchObject({ method: 'PUT', body: { prices, retailPriceSeen: null } });
     expect(requests.last().url.pathname).toBe('/admin/services/5/group-prices');
-    const unknown = [{ groupId: 99, price: '1.0000' }];
+    const unknown = [{ groupId: 99, price: '14.0000' }];
     expect(await replaceServiceGroupPrices(ATT, { prices: unknown, retailPriceSeen: null })).toEqual(unknown);
     expect((await getService(ATT)).groupPrices).toEqual(unknown);
+  });
+
+  it('refuses a group price under the cost, with the same words as a base price, and accepts the cost itself', async () => {
+    const under = await replaceServiceGroupPrices(ATT, {
+      prices: [{ groupId: 2, price: '13.4900' }],
+      retailPriceSeen: null,
+    }).catch((e: unknown) => e);
+    expect((under as ApiError).fieldErrors['prices.0.price']).toEqual([
+      'Below the cost of $13.50. Enter the cost or more.',
+    ]);
+    const equal = [{ groupId: 2, price: '13.5000' }];
+    expect(await replaceServiceGroupPrices(ATT, { prices: equal, retailPriceSeen: null })).toEqual(equal);
   });
 
   it('refuses a group price that names no group or has no price', async () => {

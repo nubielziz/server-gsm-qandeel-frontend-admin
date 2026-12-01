@@ -1,5 +1,5 @@
-// RetailPreviewLines: the services a rule change would move: each with its cost, its price now, its price after and the floor.
-// Every figure is the server's answer; nothing is priced here. A price held at its floor carries an amber square.
+// RetailPreviewLines: the services a rule change would move: each with its cost, its price now, its price after and the lowest price (the cost).
+// Every figure is the server's answer; nothing is priced here. A price held at its cost carries an amber square.
 import { DataTable, type DataTableColumn } from '@/components/ui';
 import { money } from '@/lib/format';
 import type { RetailRulePreviewLine } from '../../types';
@@ -30,8 +30,8 @@ const COLUMNS: DataTableColumn<RetailRulePreviewLine>[] = [
       ),
   },
   {
-    key: 'floor',
-    label: 'Floor',
+    key: 'lowest',
+    label: 'Lowest price',
     render: (line) =>
       line.atFloor ? (
         <StatusMark tone="warn">At {money(line.floorPrice)}</StatusMark>

@@ -112,7 +112,6 @@ export function buildStores(state: DemoState): Stores {
     stockDelivery: false,
     costWas: s.costWas,
     price: s.price,
-    minProfit: s.minProfit,
     slaMinutes: s.sla,
     minQty: 1,
     maxQty: 1,

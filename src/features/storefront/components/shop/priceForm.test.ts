@@ -130,9 +130,11 @@ describe('savePriceForm', () => {
   });
 
   it('lets a refusal of the server reach the caller', async () => {
-    const setPrice = vi.fn().mockRejectedValue(new Error('Below the floor.'));
+    const setPrice = vi
+      .fn()
+      .mockRejectedValue(new Error('Below the cost of $13.50. Enter the cost or more.'));
     await expect(
       savePriceForm({ mode: 'type', retailPrice: '1' }, listing, { follow: vi.fn(), setPrice }),
-    ).rejects.toThrow('Below the floor.');
+    ).rejects.toThrow('Below the cost of $13.50. Enter the cost or more.');
   });
 });

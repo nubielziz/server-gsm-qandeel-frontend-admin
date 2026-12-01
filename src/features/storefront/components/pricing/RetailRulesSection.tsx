@@ -32,7 +32,7 @@ export function RetailRulesSection({ grants, creating, onCloseCreate }: RetailRu
     <>
       <PricingSection
         title="Retail pricing rules"
-        sub="The shop's price follows the supplier's cost: the cost, plus a margin, rounded up, never under the floor. The most specific rule wins: a category, then a service type, then every service."
+        sub="The shop's price follows the supplier's cost: the cost, plus a margin, rounded up, never under the cost. The most specific rule wins: a category, then a service type, then every service."
       >
         <RetailRulesTable
           rules={rules.rows}

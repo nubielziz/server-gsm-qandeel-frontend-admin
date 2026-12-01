@@ -1,5 +1,5 @@
 // Tests for the rank, fixed price and service lookup functions, run against the dev mock API (`mockServer`): each reaches its route with the
-// query or body of its assumed contract, and the mock's refusals (duplicate name, rank in use, price below the floor, a retail account)
+// query or body of its assumed contract, and the mock's refusals (duplicate name, rank in use, price below the cost, a retail account)
 // come back as the ApiError the dialogs show. Ports the group and client price cases, with a rank for every account.
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -28,8 +28,8 @@ beforeEach(async () => {
 });
 
 const { ZAIN, CAIRO, DANIEL } = SEED;
-const ICLOUD = 1; // base $0.13, cost $0.08 plus $0.02 minimum profit, so a floor of $0.10
-const TMOBILE = 6; // base $12.74, floor $10.39
+const ICLOUD = 1; // base $0.13, cost $0.08, so the lowest price is $0.08
+const TMOBILE = 6; // base $12.74, cost $9.80
 
 describe('ranks', () => {
   it('lists the ranks with how many accounts are in each, the retail rank too', async () => {
@@ -136,7 +136,7 @@ describe('fixed prices', () => {
     expect(zain.data[0]).toMatchObject({
       clientId: ZAIN,
       price: '0.1000',
-      service: { name: 'iCloud Clean / Lost Check', type: 'imei', basePrice: '0.1300', floorPrice: '0.1000' },
+      service: { name: 'iCloud Clean / Lost Check', type: 'imei', basePrice: '0.1300', floorPrice: '0.0800' },
       // VIP has no fixed price for the service, so the rank price is the base with VIP's 8% off.
       groupPrice: '0.1196',
     });
@@ -144,7 +144,7 @@ describe('fixed prices', () => {
     expect(cairo.data[0]).toMatchObject({
       price: '15.2000',
       groupPrice: '15.9000',
-      service: { floorPrice: '14.3100' },
+      service: { floorPrice: '13.5000' },
     });
     expect((await listAccountPrices()).total).toBe(3);
   });
@@ -172,18 +172,19 @@ describe('fixed prices', () => {
     expect(body).toEqual({ clientId: ZAIN, serviceId: TMOBILE, price: '11.5000' });
   });
 
-  it('refuses a price below the floor under the price field, with the demo’s words', async () => {
+  it('refuses a price below the cost under the price field, with the server’s words, and takes the cost itself', async () => {
     const error = await createAccountPrice({ clientId: ZAIN, serviceId: TMOBILE, price: '5.0000' }).catch(
       (e: unknown) => e,
     );
     expect(error).toMatchObject({
       status: 422,
-      fieldErrors: { price: ['Below the floor of $10.39 (cost $9.80 plus $0.59 minimum profit).'] },
+      fieldErrors: { price: ['Below the cost of $9.80. Enter the cost or more.'] },
     });
     await expect(updateAccountPrice(1, { price: '0.0500' })).rejects.toMatchObject({
       status: 422,
-      fieldErrors: { price: [expect.stringContaining('Below the floor of $0.10')] },
+      fieldErrors: { price: ['Below the cost of $0.08. Enter the cost or more.'] },
     });
+    await expect(updateAccountPrice(1, { price: '0.0800' })).resolves.toMatchObject({ price: '0.0800' });
   });
 
   it('refuses a second price for the same service, and a price for a retail account', async () => {

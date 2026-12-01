@@ -20,7 +20,6 @@ export type SeedService = {
   status: string;
   cost: number;
   price: number;
-  minProfit: number;
 };
 export type SeedMerchant = {
   id: string;

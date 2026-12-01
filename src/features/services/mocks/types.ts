@@ -1,5 +1,5 @@
 // What the mock server keeps for the services feature: the demo's own numbers (a price as a number, a flag as a boolean), which the
-// DTO mappers in dto.ts turn into the API's shapes. The mock plays the server, so it works out the floor, the margin and "below floor".
+// DTO mappers in dto.ts turn into the API's shapes. The mock plays the server, so it works out the floor (the cost), the margin and "below cost".
 import type {
   InventoryStatus,
   PricingRounding,
@@ -26,7 +26,6 @@ export type MockService = {
   /** What the supplier charged before its last change; null when it did not change. */
   costWas: number | null;
   price: number;
-  minProfit: number;
   slaMinutes: number;
   /** The quantity rule: with packs, min and max are the smallest and largest pack. */
   minQty: number;

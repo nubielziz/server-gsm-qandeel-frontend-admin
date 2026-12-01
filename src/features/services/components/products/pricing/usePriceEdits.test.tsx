@@ -67,13 +67,15 @@ describe('usePriceEdits', () => {
       result.current.applySave({
         rows: [
           { id: 5, saved: ['base'], refused: {} },
-          { id: 6, saved: [], refused: { base: 'Below the floor.' } },
+          { id: 6, saved: [], refused: { base: 'Below the cost of $14.31. Enter the cost or more.' } },
         ],
         problems: {},
       }),
     );
     expect(result.current.edits).toEqual({ 6: { base: '1' } });
-    expect(result.current.notes).toEqual({ 6: { base: 'Below the floor.' } });
+    expect(result.current.notes).toEqual({
+      6: { base: 'Below the cost of $14.31. Enter the cost or more.' },
+    });
     expect(result.current.summary).toBe('1 saved, 1 not saved');
     expect(result.current.rowsById().has(5)).toBe(false);
     expect(result.current.rowsById().has(6)).toBe(true);

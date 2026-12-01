@@ -99,7 +99,7 @@ export function GroupsPicker({ add }: { add: AddState }) {
         </p>
       )}
       <ul className="list-disc space-y-1 ps-5 text-sm text-ink2" aria-label="What adding them does">
-        <li>Price for merchants: the supplier&rsquo;s cost plus the default minimum profit.</li>
+        <li>Price for merchants: the supplier&rsquo;s cost plus 6% (you can change it).</li>
         <li>
           {ruleLine(shop.rule)}{' '}
           <Link className="link" to={storefrontPricingPath()}>

@@ -38,7 +38,7 @@ const SERVER = '/products?view=pricing&type=server';
 const ATT = 'AT&T USA Premier Unlock'; // service 5: a typed shop price of 25.99, a fixed VIP price of 15.90
 const ATT_ID = 5;
 const APPLE = 'Apple Warranty & Activation Date'; // service 2: a shop price that follows a rule
-const EE = 'EE UK Unlock'; // service 9, minimum profit 0.38 on a cost of 6.40
+const EE = 'EE UK Unlock'; // service 9, a cost of 6.40
 const XIAOMI = 'Xiaomi Mi Account Clean'; // service 14, switched off
 const SAVE = { name: 'Save prices' };
 
@@ -131,12 +131,12 @@ describe('the grid', () => {
     expect(rowOf(APPLE).getByText('rule')).toBeInTheDocument();
   });
 
-  it('says when the supplier price moved and when the base price is under its floor, from the server’s own figures', async () => {
+  it('says when the supplier price moved and when the base price is under its cost, from the server’s own figures', async () => {
     await openPricing(SERVER);
     const row = rowOf('Chimera Tool 1 Month');
     expect(row.getByText('Moved, was $17.00')).toBeInTheDocument();
     expect(row.getByText('- $0.300')).toBeInTheDocument();
-    expect(row.getByText('Under the floor')).toBeInTheDocument();
+    expect(row.getByText('Under the cost')).toBeInTheDocument();
     expect(within(screen.getByRole('table', { name: 'Price grid' })).getAllByRole('row')).toHaveLength(6);
   });
 
@@ -232,7 +232,7 @@ describe('Save prices', () => {
         retailPriceSeen: '25.9900',
       },
     ]);
-    // The base price goes first: the shop floor starts from it.
+    // The base price goes first.
     const methods = requests
       .sent()
       .filter((sent) => sent.url.pathname.startsWith('/admin/services/5'))
@@ -303,9 +303,7 @@ describe('Save prices', () => {
     await type(user, box('Base price', ATT), '18');
     await user.click(screen.getByRole('button', SAVE));
     expect(await screen.findByText('1 service saved')).toBeInTheDocument();
-    expect(
-      await screen.findByText('Below the floor. Cost $6.40 plus minimum profit $0.38 is $6.78.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Below the cost of $6.40. Enter the cost or more.')).toBeInTheDocument();
     // The refused box keeps what was typed and is marked invalid; the saved one is plain again.
     expect(box('Base price', EE)).toHaveValue('1');
     expect(box('Base price', EE)).toHaveAttribute('aria-invalid', 'true');
@@ -315,6 +313,63 @@ describe('Save prices', () => {
     expect((await getService(9)).basePrice).toBe('8.3800');
   });
 
+  it('saves the base, shop and group price 131 for a cost of 130: the limit is the cost and nothing more', async () => {
+    const user = userEvent.setup();
+    (await servicesStore()).services.patch(ATT_ID, { cost: 130 });
+    await openPricing();
+    const requests = recordRequests();
+    await type(user, box('Base price', ATT), '131');
+    await type(user, box('Shop price', ATT), '131');
+    await type(user, box('VIP price', ATT), '131');
+    await user.click(screen.getByRole('button', SAVE));
+    expect(await screen.findByText('1 service saved')).toBeInTheDocument();
+    expect(sentTo(requests, 'PATCH', '/admin/services/5').map((sent) => sent.body)).toEqual([
+      { basePrice: '131.0000' },
+    ]);
+    expect(sentTo(requests, 'PUT', '/admin/services/5/group-prices')[0]?.body).toEqual({
+      prices: [
+        { groupId: 3, price: '131.0000' },
+        { groupId: RETAIL, price: '131.0000' },
+      ],
+      retailPriceSeen: '25.9900',
+    });
+    await waitFor(() => expect(box('Base price', ATT)).toHaveValue('131.00'));
+    expect(box('Shop price', ATT)).toHaveValue('131.00');
+    expect(box('VIP price', ATT)).toHaveValue('131.00');
+    expect(screen.queryByText(/Below the cost/)).not.toBeInTheDocument();
+    expect((await getService(ATT_ID)).basePrice).toBe('131.0000');
+  });
+
+  it('accepts a price equal to the cost', async () => {
+    const user = userEvent.setup();
+    (await servicesStore()).services.patch(ATT_ID, { cost: 130 });
+    await openPricing();
+    await type(user, box('Base price', ATT), '130');
+    await user.click(screen.getByRole('button', SAVE));
+    expect(await screen.findByText('1 service saved')).toBeInTheDocument();
+    expect((await getService(ATT_ID)).basePrice).toBe('130.0000');
+  });
+
+  it('shows the server’s refusal of 129.99 for a cost of 130 under each box, wrapped inside its column', async () => {
+    const user = userEvent.setup();
+    (await servicesStore()).services.patch(ATT_ID, { cost: 130 });
+    await openPricing();
+    await type(user, box('Base price', ATT), '129.99');
+    await type(user, box('Shop price', ATT), '129.99');
+    await type(user, box('VIP price', ATT), '129.99');
+    await user.click(screen.getByRole('button', SAVE));
+    const refusals = await screen.findAllByText('Below the cost of $130.00. Enter the cost or more.');
+    expect(refusals).toHaveLength(3);
+    // The sentence wraps inside its column (the cell is nowrap, the note is not), so it cannot stretch the table.
+    for (const refusal of refusals) expect(refusal).toHaveClass('max-w-[8rem]', 'whitespace-normal');
+    for (const kind of ['Base price', 'Shop price', 'VIP price']) {
+      expect(box(kind, ATT)).toHaveValue('129.99');
+      expect(box(kind, ATT)).toHaveAttribute('aria-invalid', 'true');
+    }
+    expect(screen.getByText('0 saved, 1 not saved')).toBeInTheDocument();
+    expect((await getService(ATT_ID)).basePrice).toBe('17.2800');
+  });
+
   it('puts a refusal of one price of the set under that price’s box', async () => {
     const user = userEvent.setup();
     mockServer.use(
@@ -322,7 +377,7 @@ describe('Save prices', () => {
         problem(422, 'VALIDATION_FAILED', 'Check the form', 'Some fields need attention.', [
           {
             field: 'prices.0.price',
-            message: 'Below the floor of $14.31 (cost $13.50 plus $0.81 minimum profit).',
+            message: 'Below the cost of $13.50. Enter the cost or more.',
           },
         ]),
       ),
@@ -330,9 +385,7 @@ describe('Save prices', () => {
     await openPricing();
     await type(user, box('Wholesale price', ATT), '10');
     await user.click(screen.getByRole('button', SAVE));
-    expect(
-      await screen.findByText('Below the floor of $14.31 (cost $13.50 plus $0.81 minimum profit).'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Below the cost of $13.50. Enter the cost or more.')).toBeInTheDocument();
     expect(box('Wholesale price', ATT)).toHaveValue('10');
     expect(screen.getByText('0 saved, 1 not saved')).toBeInTheDocument();
   });

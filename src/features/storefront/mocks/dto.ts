@@ -1,13 +1,19 @@
 // Turns a stored listing into what `GET /admin/service-listings` sends: the service join and the figures a real server works out
-// (the floor, the margin, the 30-day orders). The mock plays the server here and does not re-implement more than the demo did.
+// (the floor: the cost, the margin, the 30-day orders). The mock plays the server here and does not re-implement more than the demo did.
 import { toMoney } from '@/mocks/seed';
 import type { ServiceListing, ServiceListingDetail } from '../types';
 import { ruleLabel } from './pricingDto';
 import type { MockListing, Stores } from './types';
 
-/** The demo's `retailFloor`: the B2B base price plus 10%, to the cent. */
-export function floorOf(basePrice: number): number {
-  return Math.round(basePrice * 110) / 100;
+/** The lowest storefront price: the service's cost, or 0.0001 for a service with no cost (decision 081). The base price plus 10% rule is gone. */
+export function floorOf(service: { cost: number }): number {
+  return service.cost > 0 ? service.cost : 0.0001;
+}
+
+/** The server's refusal of a price under the cost. */
+export function belowCostMessage(service: { cost: number }): string {
+  const floor = floorOf(service);
+  return `Below the cost of $${floor < 0.01 ? floor.toFixed(4) : floor.toFixed(2)}. Enter the cost or more.`;
 }
 
 /** One listing as the list sends it: without the two Markdown bodies. */
@@ -53,7 +59,7 @@ export function toListing(stores: Stores, row: MockListing): ServiceListing {
     retailPriceWaiting: stores.pricing.changes
       .list()
       .some((change) => change.serviceId === row.serviceId && change.waiting),
-    floorPrice: toMoney(floorOf(service.basePrice)),
+    floorPrice: toMoney(floorOf(service)),
     marginPct: retail === null ? null : (((retail - service.cost) / retail) * 100).toFixed(4),
     orders30d: sales?.orders ?? 0,
     revenue30d: toMoney(sales?.revenue ?? 0),

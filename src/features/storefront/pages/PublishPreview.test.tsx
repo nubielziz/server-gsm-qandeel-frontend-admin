@@ -118,7 +118,7 @@ describe('the table', () => {
     expect(screen.getByText('Results: 1 - 50 of 60')).toBeInTheDocument();
   });
 
-  it('shows a ready row as the server sent it: title, supplier’s name, code, slug, facts, cost, price, floor, tag and margin', async () => {
+  it('shows a ready row as the server sent it: title, supplier’s name, code, slug, facts, cost, price, lowest price, tag and margin', async () => {
     await openPreview();
     const row = await previewRow(codeOf(1));
     expect(row.getByText('AT&T USA Premier Unlock')).toBeInTheDocument();
@@ -127,7 +127,7 @@ describe('the table', () => {
     expect(row.getByText('Apple · AT&T · US')).toBeInTheDocument();
     expect(row.getByText('$13.50')).toBeInTheDocument();
     expect(row.getByText('$16.99')).toBeInTheDocument();
-    expect(row.getByText('Floor $15.74')).toBeInTheDocument();
+    expect(row.getByText('Lowest $13.50')).toBeInTheDocument();
     expect(row.getByText('Rule')).toBeInTheDocument();
     expect(row.getByText('20.5%')).toBeInTheDocument();
     expect(row.getByText('Ready')).toBeInTheDocument();
@@ -151,14 +151,14 @@ describe('the table', () => {
 
   it('draws a margin under 15% in amber and the others plain', async () => {
     await openPreview();
-    expect((await previewRow(codeOf(7))).getByText('14.2%')).toHaveClass('text-warn-fg');
+    expect((await previewRow(codeOf(7))).getByText('0%')).toHaveClass('text-warn-fg');
     expect((await previewRow(codeOf(1))).getByText('20.5%')).not.toHaveClass('text-warn-fg');
   });
 
-  it('shows "–" for the price and the margin of a row no rule prices, with the floor still there', async () => {
+  it('shows "–" for the price and the margin of a row no rule prices, with the lowest price still there', async () => {
     await openPreview();
     const row = await previewRow(codeOf(40));
-    expect(row.getByText('Floor $6.53')).toBeInTheDocument();
+    expect(row.getByText('Lowest $5.60')).toBeInTheDocument();
     expect(row.getAllByText('–').length).toBeGreaterThanOrEqual(2);
     expect(row.queryByText('Rule')).not.toBeInTheDocument();
   });
@@ -257,7 +257,7 @@ describe('the status of each flag and blocking reason the mock shows on page one
     [5, 'Brackets repaired', 'Brackets in the name were repaired'],
     [8, 'Marketing word kept', 'A marketing word was kept'],
     [24, 'Address numbered', 'The address got a number to stay unique'],
-    [7, 'At the floor', 'The price was lifted to the floor'],
+    [7, 'At cost', 'The price was lifted to the cost'],
     [18, 'No brand', 'No brand was found'],
     [14, 'Country from group', 'The country comes from the supplier group'],
     [12, 'No country', 'A carrier with no country'],
@@ -283,7 +283,7 @@ describe('the status of each flag and blocking reason the mock shows on page one
     [39, 'The title is over 200 characters.'],
     [40, 'It has no price. No pricing rule covers it.'],
     [43, 'It has no price. The cost is zero.'],
-    [45, 'The typed price is under the floor.'],
+    [45, 'The typed price is under the cost.'],
     [46, 'The address is taken.'],
   ];
   it.each(BLOCKED)('row %i (blocked) reads "%s"', async (id, words) => {

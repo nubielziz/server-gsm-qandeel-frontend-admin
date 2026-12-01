@@ -1,5 +1,5 @@
 // PublishPriceChoice: the "Shop price" choice of the row dialog: use the pricing rule (with the rule's price), type a price (with
-// the floor as the hint) or keep the price the service has. The figures are the server's. A role without `storefront:update`
+// the cost as the hint) or keep the price the service has. The figures are the server's. A role without `storefront:update`
 // sees the group locked, with the permission in `title` (the server answers 403 for a price key otherwise).
 import type { UseFormReturn } from 'react-hook-form';
 import { RadioGroup, TextField, type RadioOption } from '@/components/ui';
@@ -64,7 +64,7 @@ export function PublishPriceChoice({ item, form, lock }: PublishPriceChoiceProps
           autoComplete="off"
           disabled={lock.disabled}
           title={lock.title}
-          hint={`Floor ${price(item.floorPrice)}: the lowest price the server accepts.`}
+          hint={`Any amount from the cost, ${price(item.floorPrice)}, up. Selling under the cost is refused.`}
           error={formState.errors.retailPrice}
           {...register('retailPrice', { validate: (value, values) => checkTypedPrice(value, values.price) })}
         />

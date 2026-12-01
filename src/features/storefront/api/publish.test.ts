@@ -240,7 +240,7 @@ describe('listPublishItems', () => {
       carrier: 'AT&T',
       country: 'US',
       cost: '13.5000',
-      floorPrice: '15.7400',
+      floorPrice: '13.5000',
       rulePrice: '16.9900',
       retailPrice: '16.9900',
       marginPct: '20.5415',
@@ -304,11 +304,11 @@ describe('updatePublishItem', () => {
     });
   });
 
-  it('a typed price is a manual price, a price under the floor is refused, and the rule can replace a typed price', async () => {
+  it('a typed price is a manual price, a price under the cost is refused, and the rule can replace a typed price', async () => {
     const typed = await updatePublishItem(DRAFT, BELL, { retailPrice: '8.5' });
     expect(typed).toMatchObject({ priceMode: 'manual', retailPrice: '8.5000', replacesPrice: null });
     const refused = await scopeError(updatePublishItem(DRAFT, BELL, { retailPrice: '1.00' }));
-    expect(refused).toEqual([422, [['retailPrice', 'Below the storefront floor of $8.39.']]]);
+    expect(refused).toEqual([422, [['retailPrice', 'Below the cost of $7.20. Enter the cost or more.']]]);
     // A service that has a price: Verizon's row carries the 8.49 it had typed; keeping is possible, and so is the rule over it.
     const keep = await updatePublishItem(DRAFT, 3, { pricing: 'keep' });
     expect(keep).toMatchObject({ priceMode: 'keep', retailPrice: '8.4900', replacesPrice: null });

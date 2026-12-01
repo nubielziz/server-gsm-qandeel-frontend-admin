@@ -116,7 +116,7 @@ export function apiMark(row: PriceGridRow): ApiMark {
 
 // ---- Saving prices ----
 
-/** The message under a base or rank box that holds no usable price. The server still judges the amount (the floor). */
+/** The message under a base or rank box that holds no usable price. The server still judges the amount (not under the cost). */
 export const PRICE_PROBLEM = 'Enter a price greater than zero.';
 
 /** The message under a shop price box that was emptied: the grid does not take a shop price away. */
@@ -134,7 +134,7 @@ export type RowPlan = { row: PriceGridRow; base: { price: Money } | null; prices
 /** The request plan of a save: the rows to send, and the problems found before sending (those rows send nothing). */
 export type SavePlan = { rows: RowPlan[]; problems: CellNotes };
 
-// A typed price is usable when it is plain money text above zero; the server still checks the floor.
+// A typed price is usable when it is plain money text above zero; the server still checks the cost.
 const usablePrice = (text: string): boolean => isMoneyText(text) && Number(text) > 0;
 
 // The cells of an edited row that cannot be sent as typed.
@@ -186,7 +186,7 @@ function pricesCall(row: PriceGridRow, typed: RowEdits, retailGroupId: Id | unde
 /**
  * What a save sends. `rowsById` holds each edited row as it was when its first cell was typed (the figures `retailPriceSeen` and the
  * unchanged ranks come from it). A row with a cell that cannot be sent as typed sends nothing and is listed under `problems`; the rest
- * are sent row by row, the base price first (the shop floor starts from it), then the group prices.
+ * are sent row by row, the base price first, then the group prices.
  */
 export function planSave(
   edits: GridEdits,

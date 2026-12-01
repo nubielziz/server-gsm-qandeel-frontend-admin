@@ -101,7 +101,7 @@ describe('changeWords', () => {
     });
     expect(changeWords(change('followed', 'floor_changed'))).toMatchObject({
       tone: 'neutral',
-      label: 'Floor changed',
+      label: 'Lowest price changed',
     });
     expect(changeWords(change('detached', 'changed_elsewhere'))).toMatchObject({
       tone: 'warn',
@@ -152,11 +152,9 @@ describe('the preview sentences', () => {
     );
   });
 
-  it('says how many are held at their floor and how many have no rule left', () => {
-    expect(atFloorText(1)).toBe('1 price is held at their floor: the margin is under what the floor allows.');
-    expect(atFloorText(4)).toBe(
-      '4 prices are held at their floor: the margin is under what the floor allows.',
-    );
+  it('says how many are held at their cost and how many have no rule left', () => {
+    expect(atFloorText(1)).toBe('1 price is held at their cost: the rule would price them lower.');
+    expect(atFloorText(4)).toBe('4 prices are held at their cost: the rule would price them lower.');
     expect(noRuleText(1)).toBe('1 service has no rule left and keeps the current price.');
     expect(noRuleText(3)).toBe('3 services have no rule left and keep the current price.');
   });

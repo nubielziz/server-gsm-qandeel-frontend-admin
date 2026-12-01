@@ -1,5 +1,5 @@
 // Tests for the bulk price change dialog mounted on its own, against the dev mock API: choose a category or the ticked services and a
-// change, Preview (the server's old and new prices and its below-floor warnings), then Apply with the same body.
+// change, Preview (the server's old and new prices and its under-cost warnings), then Apply with the same body.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
@@ -115,10 +115,10 @@ describe('Bulk price change', () => {
     expect(onApplied).toHaveBeenCalledOnce();
   });
 
-  it('warns about the services that would end under their floor, from the server’s answer', async () => {
+  it('warns about the services that would end under their cost, from the server’s answer', async () => {
     const user = userEvent.setup();
     const dialog = await previewCredits(user, 'Lower prices', 'A percentage', '50');
-    expect(await dialog.findByText(/3 services would end under their floor\./)).toBeInTheDocument();
+    expect(await dialog.findByText(/3 services would end under their cost\./)).toBeInTheDocument();
     const lines = within(await dialog.findByRole('table', { name: 'Price changes' }));
     expect(lines.getAllByText(/^Under \$/)).toHaveLength(3);
     expect(dialog.getByText('Lower prices by 50%')).toBeInTheDocument();

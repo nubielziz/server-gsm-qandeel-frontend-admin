@@ -24,7 +24,7 @@ describe('attentionOf', () => {
   it('words each reason the server sent, in the server’s order', () => {
     const reasons: AttentionReason[] = ['below_floor', 'no_supplier', 'publish_failed', 'price_proposal'];
     expect(attentionOf({ attention: reasons }).map((item) => item.word)).toEqual([
-      'Below floor',
+      'Below cost',
       'No supplier',
       'Publish failed',
       'Price waiting',

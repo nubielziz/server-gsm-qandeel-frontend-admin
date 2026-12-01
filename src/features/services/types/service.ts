@@ -17,7 +17,7 @@ export type ExecutionMode = 'auto' | 'manual';
 
 /**
  * Why a live service needs a person, in the order the server lists them. `no_supplier`: an automatic service with no active
- * supplier link. `below_floor`: the base price is under the floor. `price_proposal`: a shop price change waits to be applied or
+ * supplier link. `below_floor`: the base price is under the cost. `price_proposal`: a shop price change waits to be applied or
  * kept. `publish_failed`: the latest publish attempt for the service was refused and it has no shop page at all. The server
  * sends `price_proposal` only with `pricing:read` and `publish_failed` only with `storefront:read`.
  */
@@ -48,8 +48,9 @@ export type PublishFailure = { runId: Id; reason: string; detail: string | null;
 
 /**
  * One service, as `GET /admin/services` sends it (assumed contract). The price figures are worked out by the server:
- * `floorPrice` is the cost plus the minimum profit, `marginPct` the margin of the base price over the cost and
- * `belowFloor` says the base price is under the floor. The console never computes them. `code`, `slaMinutes` and
+ * `floorPrice` is the lowest price there is: the effective cost (0.0001 for a service with no cost), `minProfit` is always
+ * `'0.0000'` (decision 081), `marginPct` the margin of the base price over the cost and
+ * `belowFloor` says the base price is under the cost. The console never computes them. `code`, `slaMinutes` and
  * `executionMode` are the demo's columns; the supplier names are joins. `minQty`, `maxQty` and `qtyOptions` are the quantity
  * rule: with pack sizes the buyer picks one of them (and `minQty`/`maxQty` are the smallest and largest pack), without them any
  * whole quantity from `minQty` to `maxQty`. `allowCancel` says a merchant may cancel an order of the service that was never sent,

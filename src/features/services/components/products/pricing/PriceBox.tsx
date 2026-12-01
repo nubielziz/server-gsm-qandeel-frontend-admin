@@ -1,6 +1,6 @@
 // PriceBox: one price cell of the grid. A box to type in (a 28 px input) with the server's words under it, or, for a role that may not change
 // the price, just the figure. A cell that was changed is marked (a tinted box and the words "Unsaved") and a refused cell shows the
-// server's message under the box. The lines under the box (the margin, the source of a shop price) are the server's figures, printed.
+// server's message under the box (it wraps inside the column instead of stretching it). The lines under the box (the margin, the source of a shop price) are the server's figures, printed.
 import type { ReactNode } from 'react';
 import { cx } from '@/components/ui';
 
@@ -62,7 +62,10 @@ export function PriceBox({
       )}
       {changed ? <span className="cell-sub">Unsaved</span> : children}
       {note && (
-        <span id={noteId} className="mt-0.5 block text-xs text-crit-fg">
+        <span
+          id={noteId}
+          className="mt-0.5 block max-w-[8rem] whitespace-normal break-words text-xs text-crit-fg"
+        >
           {note}
         </span>
       )}

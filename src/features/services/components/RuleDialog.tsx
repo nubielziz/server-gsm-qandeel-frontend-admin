@@ -1,7 +1,7 @@
 // RuleDialog: "New rule" and "Edit rule" for a pricing rule (`POST` and `PATCH /admin/pricing-rules`). The demo only had the one-click
 // "Add promo: Carrier unlock -2%" button (`cat-on`); this is the general form: what the rule covers, which rank, whether it
-// adds (margin) or takes from (discount, promo) the price, by a percentage and/or a fixed amount. Rounding, minimum profit, priority and
-// the dates sit in a "More options" fold (decision 035). Only what changed is sent on an edit.
+// adds (margin) or takes from (discount, promo) the price, by a percentage and/or a fixed amount. Rounding, priority and the dates sit in a
+// "More options" fold (decision 035). Only what changed is sent on an edit. A rule holds no minimum profit any more (decision 081).
 import { useForm } from 'react-hook-form';
 import { dialogSubmit, FormDialog, MoreOptions, SelectField, TextField, toast } from '@/components/ui';
 import { useCreateRule, useUpdateRule } from '../hooks/usePricingRules';
@@ -103,16 +103,6 @@ export function RuleDialog({ rule, onClose }: RuleDialogProps) {
                 {...register('rounding')}
               />
               <TextField
-                label="Minimum profit (USD)"
-                inputMode="decimal"
-                autoComplete="off"
-                hint="Optional."
-                error={errors.minProfit}
-                {...register('minProfit')}
-              />
-            </div>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <TextField
                 label="Priority"
                 inputMode="numeric"
                 autoComplete="off"
@@ -120,6 +110,8 @@ export function RuleDialog({ rule, onClose }: RuleDialogProps) {
                 error={errors.priority}
                 {...register('priority')}
               />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
               <TextField
                 label="Starts"
                 type="date"

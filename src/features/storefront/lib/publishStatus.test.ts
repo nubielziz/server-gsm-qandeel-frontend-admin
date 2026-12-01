@@ -41,7 +41,7 @@ describe('statusView of a ready row', () => {
     const view = statusView(row(7));
     expect(view.label).toBe('Ready');
     expect(view.marks).toEqual([
-      { flag: 'price_at_floor', label: 'At the floor', title: 'The price was lifted to the floor' },
+      { flag: 'price_at_floor', label: 'At cost', title: 'The price was lifted to the cost' },
     ]);
     expect(statusView(row(5)).marks.map((mark) => mark.label)).toEqual(['Brackets repaired']);
     expect(statusView(row(20)).marks.map((mark) => mark.label)).toEqual(['Price kept']);

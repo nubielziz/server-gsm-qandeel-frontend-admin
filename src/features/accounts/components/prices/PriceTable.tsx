@@ -1,5 +1,5 @@
 // PriceTable: the fixed prices of one account in the list skin: the service (its kind in small italics), the base price, the rank price the
-// account would pay without it, the fixed price (bold, its note under it), the floor, and the edit and remove icons. Every figure is the
+// account would pay without it, the fixed price (bold, its note under it), the lowest price (the cost), and the edit and remove icons. Every figure is the
 // server's, formatted only. A fixed price beats every other rule for this account.
 import type { ReactNode } from 'react';
 import { Button, DataTable, Icon, type DataTableColumn } from '@/components/ui';
@@ -72,8 +72,8 @@ export function PriceTable({
       ),
     },
     {
-      key: 'floor',
-      label: 'Floor',
+      key: 'lowest',
+      label: 'Lowest price',
       num: true,
       hide: 'md',
       render: (row) =>

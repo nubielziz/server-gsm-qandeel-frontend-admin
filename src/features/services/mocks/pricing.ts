@@ -1,5 +1,6 @@
-// The pricing the mock server does, as the demo did in the browser: the floor, the margin, "below floor", the price resolver
+// The pricing the mock server does, as the demo did in the browser: the floor (the cost, decision 081), the margin, "below cost", the price resolver
 // (`resolveWith` in 10-data.js) and a bulk change. This is the only place with price maths: the console reads the results.
+import { money } from '@/lib/format';
 import { toMoney } from '@/mocks/seed';
 import type { GroupQuote, PriceResolution, PriceStep } from '../types';
 import type { MockGroup, MockMerchant, MockRule, MockService } from './types';
@@ -12,12 +13,21 @@ export const round = (value: number, decimals = 2): number =>
 /** The cost the service uses: the larger of its own cost and the supplier's (the server's `recomputeEffectiveCost`). */
 export const costOf = (service: MockService): number => Math.max(service.ownCost, service.cost);
 
-/** The cost used plus the minimum profit (the demo's `floorOf`). */
-export const floorOf = (service: MockService): number => round(costOf(service) + service.minProfit, 2);
+/** The lowest price the server accepts: the cost used, or 0.0001 for a service with no cost (decision 081). */
+export const floorOf = (service: MockService): number => {
+  const cost = costOf(service);
+  return cost > 0 ? cost : 0.0001;
+};
 
-/** The demo's test: the price is under the floor by more than rounding noise. */
+/** True when the price is under the floor (a tiny margin only absorbs float noise: equal is accepted). */
 export const isBelowFloor = (service: MockService, price = service.price): boolean =>
-  price < floorOf(service) - 0.004;
+  price < floorOf(service) - 1e-9;
+
+/** The server's refusal of a price under the cost: "Below the cost of $130.00. Enter the cost or more." */
+export const belowCostMessage = (service: MockService): string => {
+  const floor = floorOf(service);
+  return `Below the cost of ${money(floor, floor < 0.01 ? 4 : 2)}. Enter the cost or more.`;
+};
 
 /** Margin of a price over the cost, in percent (the demo's `marginOf`). */
 export const marginOf = (service: MockService, price = service.price): number =>
@@ -165,7 +175,8 @@ export function resolve(stores: Stores, service: MockService, merchant: MockMerc
     clamped: own.clamped,
     source: own.source,
     cost: toMoney(costOf(service)),
-    minProfit: toMoney(service.minProfit),
+    // A rule holds no minimum profit that counts (decision 081), so the resolution says zero.
+    minProfit: toMoney(0),
     margin: toMoney(margin),
     marginPct: toMoney(own.price > 0 ? (margin / own.price) * 100 : 0),
     steps: own.steps,

@@ -186,8 +186,8 @@ export function priceColumns(input: GridColumnsInput): DataTableColumn<PriceGrid
         <PriceBox {...box(row, 'base', input.baseLock, 'Base price')}>
           <span className="cell-sub">{marginText(row.baseMargin) || '—'}</span>
           {row.belowFloor && (
-            <span className="cell-sub text-crit-fg" title={`The floor is ${figureText(row.floorPrice)}`}>
-              Under the floor
+            <span className="cell-sub text-crit-fg" title={`The cost is ${figureText(row.floorPrice)}`}>
+              Under the cost
             </span>
           )}
         </PriceBox>
@@ -246,7 +246,9 @@ export function priceColumns(input: GridColumnsInput): DataTableColumn<PriceGrid
             onChange={(event) => input.onOrder(row, event.target.value)}
           />
           {input.orderNotes[row.id] && (
-            <span className="mt-0.5 block text-xs text-crit-fg">{input.orderNotes[row.id]}</span>
+            <span className="mt-0.5 block max-w-[8rem] whitespace-normal break-words text-xs text-crit-fg">
+              {input.orderNotes[row.id]}
+            </span>
           )}
         </div>
       ),

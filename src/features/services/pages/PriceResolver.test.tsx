@@ -1,6 +1,6 @@
 // Tests for the price check (the old Price resolver tab) of the Price Rules view, run through the whole app against the dev mock API: the price and the
 // steps the server gives for a merchant and a service (a client override, a group price, the base price with the category rule, a
-// price raised to the floor), the choice kept in the address, and the states when the server cannot answer.
+// price raised to the cost), the choice kept in the address, and the states when the server cannot answer.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -35,9 +35,9 @@ describe('the price and the steps', () => {
     expect(step('Client override').getByText('Fixed price set for this merchant')).toBeInTheDocument();
     expect(step('Group service price').getByText('Skipped')).toBeInTheDocument();
     expect(step('Category rule').getByText('Skipped')).toBeInTheDocument();
-    expect(step('Floor check').getByText('Above floor')).toBeInTheDocument();
+    expect(step('Cost check').getByText('Not under cost')).toBeInTheDocument();
     expect(
-      step('Floor check').getByText(/Cost \$13\.50 plus minimum profit \$0\.81 = \$14\.31\./),
+      step('Cost check').getByText(/The cost is \$13\.50\. The price can never go lower\./),
     ).toBeInTheDocument();
   });
 
@@ -120,13 +120,13 @@ describe('the price and the steps', () => {
     ).toBeInTheDocument();
   });
 
-  it('says the price was raised to the floor, with the price before and after', async () => {
+  it('says the price was raised to the cost, with the price before and after', async () => {
     await openProducts(`${RESOLVER}&service=${CHIMERA}&merchant=${ERBIL}`);
     expect(await screen.findByText('Erbil Mobile Parts pays')).toBeInTheDocument();
-    expect(screen.getByText('$20.99', { selector: 'p.text-3xl' })).toBeInTheDocument();
-    const floor = step('Floor check');
-    expect(floor.getByText('Raised to floor')).toBeInTheDocument();
-    expect(floor.getByText('$19.50 → $20.99')).toBeInTheDocument();
+    expect(screen.getByText('$19.80', { selector: 'p.text-3xl' })).toBeInTheDocument();
+    const cost = step('Cost check');
+    expect(cost.getByText('Raised to cost')).toBeInTheDocument();
+    expect(cost.getByText('$19.50 → $19.80')).toBeInTheDocument();
   });
 });
 

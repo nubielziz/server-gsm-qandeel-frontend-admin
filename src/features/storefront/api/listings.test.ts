@@ -64,7 +64,8 @@ describe('listListings', () => {
       retailPrice: '3.9900',
       service: { code: 'IMEI-ICL-CHK', name: 'iCloud Clean / Lost Check' },
     });
-    expect(Number(listing.floorPrice)).toBeGreaterThan(Number(listing.service.basePrice));
+    // The lowest price is the cost (decision 081), not the base price plus 10%.
+    expect(listing.floorPrice).toBe(listing.service.cost);
     expect(listing.marginPct).not.toBeNull();
   });
 
@@ -98,11 +99,13 @@ describe('updateListing', () => {
     expect((await getListing(ICLOUD)).retailPrice).toBe('4.5000');
   });
 
-  it('refuses a price under the floor with the server’s words under the field', async () => {
+  it('refuses a price under the cost with the server’s words under the field', async () => {
     const error = await updateListing(ICLOUD, { retailPrice: '0.0100' }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).status).toBe(422);
-    expect((error as ApiError).fieldErrors.retailPrice?.[0]).toContain('Below the floor');
+    expect((error as ApiError).fieldErrors.retailPrice?.[0]).toBe(
+      'Below the cost of $0.08. Enter the cost or more.',
+    );
   });
 
   it('refuses to list a locked service', async () => {

@@ -73,7 +73,7 @@ export function listPublishItems(
 /**
  * Changes one row of a draft and answers it worked out again. Only the keys that change are sent; a price key (`retailPrice`,
  * `pricing`) also needs `storefront:update`. Refusals: 409 when the run is no longer a draft, 422 with the field (`retailPrice`
- * under the floor, `slug` taken, `included` on a blocked row, `pricing` without a price to keep). Backend addition, B228.
+ * under the cost, `slug` taken, `included` on a blocked row, `pricing` without a price to keep). Backend addition, B228.
  * @route PATCH /admin/publish-runs/:id/items/:itemId
  */
 export function updatePublishItem(

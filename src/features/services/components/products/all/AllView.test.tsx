@@ -191,7 +191,7 @@ describe('the list', () => {
     const row = await rowOf(table, 'Unlock Tool 3 Months');
     expect(row.getByText('#207 · UT-3M')).toBeInTheDocument();
     expect(row.getByText('No supplier')).toHaveClass('text-crit-fg');
-    expect(row.getByText('Below floor')).toHaveClass('text-crit-fg');
+    expect(row.getByText('Below cost')).toHaveClass('text-crit-fg');
     expect(row.getByText('Nordic GSM')).toBeInTheDocument();
     expect(row.getByText('then Bosphorus Unlock')).toBeInTheDocument();
     const plain = await rowOf(table, 'Plain Service');

@@ -25,7 +25,7 @@ export function useApplyBulkPrice() {
       message: `${result.updated} ${result.updated === 1 ? 'price' : 'prices'} changed`,
       description:
         result.belowFloor > 0
-          ? `${result.belowFloor} still ${result.belowFloor === 1 ? 'is' : 'are'} under the floor. New orders use the new prices.`
+          ? `${result.belowFloor} still ${result.belowFloor === 1 ? 'is' : 'are'} under the cost. New orders use the new prices.`
           : 'New orders use the new prices.',
     }),
     errorNotification: NO_ERROR_TOAST,

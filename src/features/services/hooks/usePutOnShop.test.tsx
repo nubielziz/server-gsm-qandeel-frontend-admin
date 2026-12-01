@@ -164,9 +164,9 @@ describe('a service without a shop page', () => {
       opens: `view=publish&run=${REVIEW}`,
     },
     {
-      kind: 'a price under the floor',
+      kind: 'a price under the cost',
       row: { state: 'blocked', included: false, blockedReason: 'below_floor' },
-      words: /its shop price is under the floor/,
+      words: /its shop price is under the cost/,
       step: 'Open the run',
       opens: `view=publish&run=${REVIEW}`,
     },

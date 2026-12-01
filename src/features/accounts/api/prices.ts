@@ -17,7 +17,7 @@ import type { AccountPrice, CreateAccountPriceBody, UpdateAccountPriceBody } fro
 /**
  * The fixed prices, filtered by `clientId` (the account's id) for one account's Prices part, with the total in `x-total-count`.
  * Needs `pricing:read`.
- * Assumed contract: rows carry the joined `service` (name, type, base price, floor price) and `groupPrice`, the price the account
+ * Assumed contract: rows carry the joined `service` (name, type, base price, floor price: the cost) and `groupPrice`, the price the account
  * would pay without the fixed price.
  * @route GET /admin/client-prices
  */
@@ -26,8 +26,8 @@ export function listAccountPrices(query: ListQuery = {}, init?: ApiInit): Promis
 }
 
 /**
- * Sets a fixed price for an account on a service. The server refuses a price below the service's floor (cost plus minimum profit)
- * with a message on the `price` field. Needs `pricing:create`.
+ * Sets a fixed price for an account on a service. The server refuses a price below the service's cost
+ * with a message on the `price` field ("Below the cost of $X. Enter the cost or more."). Needs `pricing:create`.
  * Assumed contract: body `{ clientId, serviceId, price, note? }`, answer the row.
  * @route POST /admin/client-prices
  */

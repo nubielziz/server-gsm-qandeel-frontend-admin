@@ -1,5 +1,5 @@
 // Input helpers for the fixed-price dialogs: reading what staff type into the price box and giving the API its text form. Plain text
-// parsing, no float maths: the server owns every amount and checks the floor, the console only avoids sending nonsense.
+// parsing, no float maths: the server owns every amount and checks the cost, the console only avoids sending nonsense.
 import type { Money } from '@/lib/api';
 
 /** The most characters a note may have. */

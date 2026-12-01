@@ -111,7 +111,8 @@ export type GroupQuote = { group: NamedRef; price: Money; clamped: boolean };
 
 /**
  * `GET /admin/pricing/resolve` (assumed contract): the final price for one merchant and one service with the steps that
- * led to it. `rawPrice` is the price before the floor check; `clamped` says it was raised to `floor`. `otherGroups` is
+ * led to it. `rawPrice` is the price before the cost check; `floor` is the effective cost and `clamped` says the price was raised to it
+ * (`minProfit` is always `'0.0000'`). `otherGroups` is
  * optional; without it the "other groups" table is left out.
  */
 export type PriceResolution = {

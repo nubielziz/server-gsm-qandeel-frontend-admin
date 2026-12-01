@@ -1,10 +1,9 @@
 // Mock of the listing routes (`/admin/service-listings`, `/:id` and `/:id/image`): list, one listing, create, change (content too)
-// and the picture upload and removal. The mock plays the server for the rules the demo had: a locked or disabled service cannot be switched on (`setListed`), and a
-// price under the floor is refused with the demo's sentence (`setRetailPrice`).
+// and the picture upload and removal. The mock plays the server: a locked or disabled service cannot be switched on (`setListed`), and a
+// price under the cost is refused (decision 081: no base price plus 10% rule any more).
 import { http, HttpResponse, type HttpHandler } from 'msw';
-import { money } from '@/lib/format';
 import { filePartOf } from './multipart';
-import { floorOf, toListing, toListingDetail } from './dto';
+import { belowCostMessage, floorOf, toListing, toListingDetail } from './dto';
 import { ruleFor } from './pricingDto';
 import { readContent, type FieldProblem } from './listingFields';
 import { bodyOf, conflict, idOf, invalid, listAnswer, notFound, signedIn, slugOf, textOf } from './http';
@@ -175,13 +174,8 @@ export const listingRoutes: HttpHandler[] = [
             `${row.lockedReason}. This service cannot be listed publicly.`,
           );
         }
-        if (value < floorOf(service.basePrice)) {
-          return invalid([
-            {
-              field: 'retailPrice',
-              message: `Below the floor. The storefront must stay above the B2B base price (${money(service.basePrice)} plus 10%), or merchants would buy from the storefront instead.`,
-            },
-          ]);
+        if (value < floorOf(service)) {
+          return invalid([{ field: 'retailPrice', message: belowCostMessage(service) }]);
         }
         stores.retail.set(service.id, Math.round(value * 100) / 100);
         // A typed price stops the price following a rule.

@@ -33,7 +33,7 @@ export function useSetServiceStatus() {
 }
 
 /**
- * Saves a new base price, minimum profit and/or own cost. The toast reports the floor and the margin the server worked out, because
+ * Saves a new base price and/or own cost. The toast reports the margin the server worked out, because
  * the console does not (the demo showed them from its own maths). A save of the own cost alone says the cost used, not a price.
  */
 export function useUpdatePrice() {
@@ -42,8 +42,8 @@ export function useUpdatePrice() {
     invalidates: (_result, { service }) => staleServices(service.id),
     invalidateKeys: SERVICE_STALE_KEYS,
     onSuccess: (updated, { service, body }) => {
-      // The cost changes the floor and the margin, not the price: a save that holds nothing but the own cost is not a price update.
-      const costOnly = !('basePrice' in body) && !('minProfit' in body);
+      // The cost changes the margin, not the price: a save that holds nothing but the own cost is not a price update.
+      const costOnly = !('basePrice' in body);
       toast({
         kind: 'success',
         title: costOnly ? 'Cost updated' : 'Price updated',
@@ -51,10 +51,9 @@ export function useUpdatePrice() {
           (costOnly
             ? `${service.name} now uses a cost of ${money(updated.cost)}. `
             : `${service.name} is now ${money(updated.basePrice)}. `) +
-          `Floor ${money(updated.floorPrice)}, ` +
-          `margin ${pct(updated.marginPct, 1)}. ` +
+          `Margin ${pct(updated.marginPct, 1)}. ` +
           (updated.belowFloor
-            ? 'It is still under the floor, so orders are charged the floor price.'
+            ? 'It is still under the cost, so orders are charged the cost.'
             : 'New orders use it.'),
       });
     },

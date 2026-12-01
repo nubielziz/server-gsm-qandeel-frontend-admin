@@ -89,9 +89,9 @@ export function describeAttention(item: AttentionItem, { now, scope }: Attention
     case 'services_below_floor': {
       const names = item.serviceNames.slice(0, 2).join(', ');
       return {
-        title: `${some(item.count, 'service is', 'services are')} priced below cost plus minimum profit`,
-        meta: `${names ? `${names} (supplier cost changed). ` : ''}Orders are charged the floor price until you update it`,
-        // Below the floor is one of the reasons a service needs attention, so the list narrows to those that need a person.
+        title: `${some(item.count, 'service is', 'services are')} priced below cost`,
+        meta: `${names ? `${names} (supplier cost changed). ` : ''}Orders are charged the cost until you update the price`,
+        // Below cost is one of the reasons a service needs attention, so the list narrows to those that need a person.
         action: go('Fix pricing', 'products', productsPath({ view: 'all', show: 'attention' })),
       };
     }

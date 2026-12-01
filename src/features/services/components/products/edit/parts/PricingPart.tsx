@@ -1,5 +1,5 @@
-// PricingPart: the "Set Pricing" part of the edit view (decision 022): the credit (the base price) and the minimum profit with the server's
-// cost, floor and margin as read-only rows, then the fixed price of each merchant rank. The price is the existing merchant price form
+// PricingPart: the "Set Pricing" part of the edit view (decision 022): the credit (the base price) and "Your cost" with the server's
+// cost used and margin as read-only rows, then the fixed price of each merchant rank. The price is the existing merchant price form
 // (useEditPriceForm), the ranks the existing group prices form (useGroupPricesForm); the retail price has its own part (Retail Purchase).
 // One Save pinned to the foot of the view saves what changed: the price first, then the rank prices, each route with its own permission.
 import { useRef, useState, type FormEvent } from 'react';

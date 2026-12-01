@@ -166,7 +166,7 @@ describe('a new rule', () => {
     });
     expect(requests.last().url.pathname).toBe('/admin/retail-price-rules/preview');
     expect(
-      dialog.getByText('1 price is held at their floor: the margin is under what the floor allows.'),
+      dialog.getByText('1 price is held at their cost: the rule would price them lower.'),
     ).toBeInTheDocument();
     const lines = within(dialog.getByRole('table', { name: 'Prices this change moves' }));
     expect(lines.getAllByRole('row')).toHaveLength(4);

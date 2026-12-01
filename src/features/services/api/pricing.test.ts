@@ -127,7 +127,7 @@ describe('the bulk price change', () => {
     expect(preview.lines.find((line) => line.code === 'SRV-Z3X-10')).toMatchObject({
       oldPrice: '9.3500',
       newPrice: '10.3500',
-      floorPrice: '9.1800',
+      floorPrice: '8.5000',
       belowFloor: false,
     });
     expect(preview.belowFloor).toBe(0);
@@ -172,7 +172,8 @@ describe('resolvePrice', () => {
     expect(resolution).toMatchObject({
       price: '15.2000',
       source: 'client',
-      floor: '14.3100',
+      floor: '13.5000',
+      minProfit: '0.0000',
       clamped: false,
     });
     expect(resolution.steps.map((step) => [step.id, step.state])).toEqual([

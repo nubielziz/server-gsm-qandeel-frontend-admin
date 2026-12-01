@@ -255,7 +255,7 @@ describe('the tick box', () => {
     await press(user, dialog, 'Review');
 
     expect(
-      dialog.getByText('Price for merchants: the supplier’s cost plus the default minimum profit.'),
+      dialog.getByText('Price for merchants: the supplier’s cost plus 6% (you can change it).'),
     ).toBeInTheDocument();
     expect(
       dialog.getByText('They are also published to the shop at the retail pricing rules’ prices.'),

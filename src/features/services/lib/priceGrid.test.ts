@@ -119,8 +119,8 @@ describe('the edits', () => {
   });
 
   it('puts a note under a cell and takes it away', () => {
-    const noted = withNote({}, 5, 'base', 'Below the floor.');
-    expect(noted).toEqual({ 5: { base: 'Below the floor.' } });
+    const noted = withNote({}, 5, 'base', 'Below the cost of $14.31. Enter the cost or more.');
+    expect(noted).toEqual({ 5: { base: 'Below the cost of $14.31. Enter the cost or more.' } });
     expect(withNote(noted, 5, 'base', undefined)).toEqual({});
   });
 });
@@ -249,8 +249,10 @@ describe('where a refusal goes', () => {
   };
 
   it('puts the words about the base price under the base cell', () => {
-    expect(refusalOfBase(refused({ basePrice: ['Below the floor of $14.31.'] }))).toEqual({
-      base: 'Below the floor of $14.31.',
+    expect(
+      refusalOfBase(refused({ basePrice: ['Below the cost of $14.31. Enter the cost or more.'] })),
+    ).toEqual({
+      base: 'Below the cost of $14.31. Enter the cost or more.',
     });
     expect(
       refusalOfBase(new ApiError({ status: 404, title: 'Not found', detail: 'No service has this id.' })),
@@ -260,12 +262,20 @@ describe('where a refusal goes', () => {
   });
 
   it('puts prices.N.price under the cell of the N-th price sent', () => {
-    expect(refusalOfPrices(refused({ 'prices.1.price': ['Below the floor of $14.31.'] }), call)).toEqual({
-      'group:2': 'Below the floor of $14.31.',
+    expect(
+      refusalOfPrices(
+        refused({ 'prices.1.price': ['Below the cost of $14.31. Enter the cost or more.'] }),
+        call,
+      ),
+    ).toEqual({
+      'group:2': 'Below the cost of $14.31. Enter the cost or more.',
     });
     expect(
-      refusalOfPrices(refused({ 'prices.2.price': ['Below the storefront floor of $19.01.'] }), call),
-    ).toEqual({ retail: 'Below the storefront floor of $19.01.' });
+      refusalOfPrices(
+        refused({ 'prices.2.price': ['Below the cost of $19.01. Enter the cost or more.'] }),
+        call,
+      ),
+    ).toEqual({ retail: 'Below the cost of $19.01. Enter the cost or more.' });
     expect(refusalOfPrices(refused({ 'prices.0.groupId': ['Listed twice'] }), call)).toEqual({
       'group:1': 'Listed twice',
     });

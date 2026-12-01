@@ -14,8 +14,8 @@ export const RESOLVE_KEY = ['api', 'services', 'resolve'] as const;
 
 /**
  * The reads a price or service change makes stale besides Refine's own: the table's rows and counts (the shared rows key), the
- * service menus, the resolutions, the dashboard (its "below floor" alert) and the listing reads. A listing prints the service's base
- * price and the shop floor, and it is kept for good, so an open shop price block would show the old ones after a price save.
+ * service menus, the resolutions, the dashboard (its "below cost" alert) and the listing reads. A listing prints the service's base
+ * price and the lowest price (the cost), and it is kept for good, so an open shop price block would show the old ones after a price save.
  */
 export const SERVICE_STALE_KEYS: QueryKey[] = [
   SERVICE_ROWS_KEY,

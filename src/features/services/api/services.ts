@@ -52,8 +52,8 @@ export function createService(body: CreateServiceBody, init?: ApiInit): Promise<
 
 /**
  * Changes some fields of a service: the Enabled and Auto switches (`status`, `executionMode`), the price dialog
- * (`basePrice`, `minProfit`) and the edit dialog. Only the fields that change are sent. The answer has the floor and
- * the margin as the server now works them out.
+ * (`basePrice`, `ownCost`) and the edit dialog. Only the fields that change are sent. The answer has the lowest price (the cost) and
+ * the margin as the server now works them out. `minProfit` is never sent: it is always `'0.0000'` (decision 081).
  * The quantity rule (`minQty`, `maxQty`, `qtyOptions`) changes with the keys that are sent; `qtyOptions: []` clears the packs, so a
  * move from packs to a range sends all three.
  * `stockDelivery: false` is refused (422, field `stockDelivery`, code `codes_in_stock`) while the service has codes in stock; `ownCost`

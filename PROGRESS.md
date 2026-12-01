@@ -11,6 +11,11 @@ merchants and customers (Arabic and English; phases 1 to 3) comes first, as a se
 session from `../STOREFRONT-HANDOFF.md` (2026-11-16: the owner removed Arabic, so the site and the console are English only, decision 039). To run the console against the real backend, start it with `VITE_API_MOCKS=false
 VITE_DEV_PROXY_TARGET=http://localhost:3000 VITE_API_BASE_URL= npm run dev` (the local env files say `VITE_API_MOCKS=true`).
 
+## Status (2026-12-01): the price floor is the cost (decision 044): pushed on the owner's order
+
+The "Minimum profit" boxes are gone, every sentence names the cost, and a refusal wraps inside its column on the Pricing page. Wire types unchanged.
+**Checks:** typecheck, lint, build; the whole Vitest suite (8,508 of 8,511; the other three pass in a run of their files).
+
 ## Status (2026-12-01): home banners (decision 043)
 
 The owner's order: upload the pictures that slide in the hero of the shop's home page from the console. Shop content has a Home banners tab (`?tab=banners`):

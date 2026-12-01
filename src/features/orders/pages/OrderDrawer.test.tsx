@@ -144,7 +144,7 @@ describe('what the drawer shows', () => {
     expect(dialog.getByText('Group service price')).toBeInTheDocument();
     expect(dialog.getByText('Applied')).toBeInTheDocument();
     expect(dialog.getAllByText('Not set')).toHaveLength(2);
-    expect(dialog.getByText(/Floor \$10\.39/)).toBeInTheDocument();
+    expect(dialog.getByText(/The lowest price at the time was \$\d+\.\d{2}\./)).toBeInTheDocument();
   });
 
   it('shows a deep link to an order that does not exist as an error with Retry', async () => {

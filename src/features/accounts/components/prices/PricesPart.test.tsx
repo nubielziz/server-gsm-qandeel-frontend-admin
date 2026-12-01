@@ -1,5 +1,5 @@
 // Tests for the Prices part of an account's record, run through the whole app against the dev mock API: the rank and what it means for prices,
-// the fixed prices with their base, rank and floor prices, the footer pager, the states (none yet, a failed read), and what each missing
+// the fixed prices with their base, rank and lowest prices, the footer pager, the states (none yet, a failed read), and what each missing
 // permission turns off.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -33,14 +33,15 @@ describe('the rank and the fixed prices', () => {
     expect(screen.getByText('A fixed price beats every other rule for this account.')).toBeInTheDocument();
   });
 
-  it('shows each fixed price with the base price, the rank price and the floor', async () => {
+  it('shows each fixed price with the base price, the rank price and the lowest price', async () => {
     await openPrices();
     const row = await rowOf('Fixed prices', 'iCloud Clean / Lost Check');
     expect(row.getByText('IMEI')).toBeInTheDocument();
     expect(row.getByText('$0.13')).toBeInTheDocument();
     expect(row.getByText('$0.12')).toBeInTheDocument();
     expect(row.getByText('$0.10', { selector: 'span.font-semibold' })).toBeInTheDocument();
-    for (const name of ['Service', 'Base', 'Rank price', 'Fixed price', 'Floor']) {
+    expect(row.getByText('$0.08')).toBeInTheDocument();
+    for (const name of ['Service', 'Base', 'Rank price', 'Fixed price', 'Lowest price']) {
       expect(screen.getByRole('columnheader', { name })).toBeInTheDocument();
     }
   });

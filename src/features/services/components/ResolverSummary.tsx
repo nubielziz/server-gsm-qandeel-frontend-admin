@@ -36,7 +36,7 @@ export function ResolverSummary({ resolution, merchantName, groupId }: ResolverS
                   </td>
                   <td className="py-1.5 text-end tabular-nums">
                     {money(price)}
-                    {clamped && <span className="text-xs text-warn-fg"> floor</span>}
+                    {clamped && <span className="text-xs text-warn-fg"> cost</span>}
                   </td>
                 </tr>
               ))}

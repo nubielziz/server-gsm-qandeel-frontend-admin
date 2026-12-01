@@ -7,6 +7,7 @@
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import { toMoney } from '@/mocks/seed';
 import { bodyOf, idOf, invalid, notFound, signedIn } from './http';
+import { belowCostMessage, isBelowFloor } from './pricing';
 import { servicesStore } from './store';
 import type { ServiceField, ServiceGroupPrice } from '../types';
 import { RETAIL_GROUP_KIND } from '../lib/groupPrices';
@@ -77,6 +78,16 @@ function keepUntouchedRetail(
   if (!untouched) return rows;
   const kept = stored.find((row) => row.groupId === retailGroupId);
   return [...rows.filter((row) => row.groupId !== retailGroupId), ...(kept ? [kept] : [])];
+}
+
+/** True for the shop row the form sent back as it loaded it: that price is kept as stored and is not judged again. */
+function untouchedShopPrice(
+  groupId: number,
+  price: number,
+  retailGroupId: number | undefined,
+  seen: unknown,
+): boolean {
+  return groupId === retailGroupId && typeof seen === 'string' && Number(seen) === price;
 }
 
 /** The fields and group prices routes. */
@@ -167,6 +178,7 @@ export const servicePartRoutes: HttpHandler[] = [
       const seen = body.retailPriceSeen;
       const problems: { field: string; message: string }[] = [];
       const prices: ServiceGroupPrice[] = [];
+      const retail = stores.groups.find((group) => group.kind === RETAIL_GROUP_KIND);
       if (seen !== undefined && seen !== null && !(typeof seen === 'string' && MONEY_WIRE.test(seen))) {
         problems.push({
           field: 'retailPriceSeen',
@@ -181,12 +193,14 @@ export const servicePartRoutes: HttpHandler[] = [
           problems.push({ field: `prices.${index}.groupId`, message: 'Choose a rank.' });
         } else if (!Number.isFinite(price) || price <= 0) {
           problems.push({ field: `prices.${index}.price`, message: 'Enter a price greater than zero.' });
+        } else if (isBelowFloor(service, price) && !untouchedShopPrice(groupId, price, retail?.id, seen)) {
+          // The one limit on a rank or shop price (decision 081): not under the cost. Equal is accepted.
+          problems.push({ field: `prices.${index}.price`, message: belowCostMessage(service) });
         } else {
           prices.push({ groupId, price: toMoney(price) });
         }
       }
       if (problems.length > 0) return invalid(problems);
-      const retail = stores.groups.find((group) => group.kind === RETAIL_GROUP_KIND);
       service.groupPrices = keepUntouchedRetail(prices, service.groupPrices, retail?.id, seen);
       return HttpResponse.json(service.groupPrices);
     }),

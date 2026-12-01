@@ -1,5 +1,5 @@
 // PriceDialog: add or edit a fixed price of one account: the service, the price and an optional note. The price beats the rank
-// price, the category rule and every discount. The server refuses a price below the service's floor (cost plus minimum profit) and says why
+// price, the category rule and every discount. The server refuses a price below the service's cost (the lowest price there is) and says why
 // under the price; it also refuses a second price for the same service. Editing sends only what changed.
 import { useForm } from 'react-hook-form';
 import { dialogSubmit, FormDialog, SelectField, TextField, toast } from '@/components/ui';
@@ -25,7 +25,7 @@ export interface PriceDialogProps {
 
 const NEEDS_CATALOG = 'You need the catalog:read permission to list the services';
 
-/** Adds a fixed price or edits one. The server checks the floor, so its message shows under the price. Mounted only while open. */
+/** Adds a fixed price or edits one. The server checks the cost, so its message shows under the price. Mounted only while open. */
 export function PriceDialog({ account, price, existing, canListServices, onClose }: PriceDialogProps) {
   const services = useServiceOptions(!price && canListServices);
   const create = useCreatePrice();
@@ -114,7 +114,7 @@ export function PriceDialog({ account, price, existing, canListServices, onClose
               ...choices.map((service) => ({
                 value: service.id,
                 label: service.floorPrice
-                  ? `${service.name} (floor ${money(service.floorPrice)})`
+                  ? `${service.name} (cost ${money(service.floorPrice)})`
                   : service.name,
               })),
             ]}
@@ -129,8 +129,8 @@ export function PriceDialog({ account, price, existing, canListServices, onClose
           autoComplete="off"
           hint={
             floor
-              ? `Must be at or above ${money(floor)}, the floor (cost plus minimum profit).`
-              : 'Must be at or above cost plus minimum profit.'
+              ? `Any amount from the cost, ${money(floor)}, up. A price under the cost is refused.`
+              : 'Any amount from the cost up. A price under the cost is refused.'
           }
           error={errors.price}
           {...register('price', {

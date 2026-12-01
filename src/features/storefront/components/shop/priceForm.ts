@@ -1,5 +1,5 @@
 // The shop price form shared by the Storefront price dialog and the service editor's price block: its values, where it starts
-// from, and what a save sends. Pure reshaping; every rule (the floor, the rule, the lock) is the server's.
+// from, and what a save sends. Pure reshaping; every rule (the cost limit, the rule, the lock) is the server's.
 import type { Money } from '@/lib/api';
 import { isMoneyText, moneyInput, sameMoney, toMoneyText } from '../../lib/money';
 import type { RetailPriceSource, ServiceListing } from '../../types';
@@ -24,7 +24,7 @@ export function priceDefaults(facts: PriceFacts): PriceFormValues {
   };
 }
 
-/** Hint for the typed price: a price above zero in money text. The server decides the floor. */
+/** Hint for the typed price: a price above zero in money text. The server refuses a price under the cost. */
 export function priceProblem(values: PriceFormValues): true | string {
   if (values.mode !== 'type') return true;
   return (

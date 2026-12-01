@@ -12,7 +12,7 @@ import { applyListQuery } from '@/mocks/crud';
 import type { PriceGridGroupPrice, PriceGridRow } from '../types';
 import { covers, sessionPermissions } from './access';
 import { bodyOf, idOf, invalid, signedIn } from './http';
-import { costOf, resolve, round } from './pricing';
+import { costOf, floorOf, isBelowFloor, resolve, round } from './pricing';
 import type { Stores } from './seed';
 import { servicesStore } from './store';
 import type { MockService } from './types';
@@ -106,8 +106,8 @@ function toGridRow(
     costChangedFrom: costOf(service) === 0 || service.costWas === null ? null : toMoney(service.costWas),
     basePrice: toMoney(service.price),
     baseMargin: marginOver(service, service.price),
-    floorPrice: toMoney(round(costOf(service) + service.minProfit, 2)),
-    belowFloor: service.price < round(costOf(service) + service.minProfit, 2) - 0.004,
+    floorPrice: toMoney(floorOf(service)),
+    belowFloor: isBelowFloor(service),
     retailPrice: retail.price,
     retailPriceSource: retail.source,
     retailMargin: retail.price === null ? null : marginOver(service, retail.price),

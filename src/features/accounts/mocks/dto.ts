@@ -8,9 +8,9 @@ import { context, rankOf, walletKindOf, type Context } from './context';
 import type { MockAccount, MockPrice, MockService } from './types';
 import { walletOfState, walletView } from './walletStore';
 
-/** The lowest price the mock accepts for a service: cost plus minimum profit. */
+/** The lowest price the mock accepts for a service: its cost, or 0.0001 for a service with no cost (decision 081). */
 export function floorOf(service: MockService): number {
-  return Math.round((service.cost + service.minProfit) * 10_000) / 10_000;
+  return service.cost > 0 ? Math.round(service.cost * 10_000) / 10_000 : 0.0001;
 }
 
 /** A rank in a row: the id, name, kind, discount and whether it allows credit. */

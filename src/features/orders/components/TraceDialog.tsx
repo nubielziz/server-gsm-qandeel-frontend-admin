@@ -66,8 +66,8 @@ export function TraceDialog({ order, onClose }: { order: Order; onClose: () => v
       )}
       {trace.floor !== null && (
         <p className="mt-3 text-xs text-ink3">
-          Floor {money(trace.floor)}: cost plus the minimum profit.{' '}
-          {trace.clamped ? 'The price was raised to the floor.' : 'The price was above the floor.'}
+          The lowest price at the time was {money(trace.floor)}.{' '}
+          {trace.clamped ? 'The price was raised to it.' : 'The price was not under it.'}
         </p>
       )}
     </Modal>

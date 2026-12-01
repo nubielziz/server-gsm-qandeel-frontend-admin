@@ -1,5 +1,5 @@
 // Tests for the Retail Purchase part's "Shop price" section: the price form of a shop page (follow the rule as a Yes | No switch, or type a price;
-// the server's floor and refusals; saved in place), the read-only price of a service with no shop page, the waiting price change with Apply and
+// the cost as the lowest price and refusals; saved in place), the read-only price of a service with no shop page, the waiting price change with Apply and
 // Keep, what a write makes stale and the permission of each control. A host stands in for the edit view. They run against the dev mock API.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -69,14 +69,16 @@ describe('a service with no shop page, or a role that cannot read the shop', () 
 });
 
 describe('the price form', () => {
-  it('shows a typed price with the server’s floor, the figures and no cursor in the field', async () => {
+  it('shows a typed price with the cost as the limit, the figures and no cursor in the field', async () => {
     await openRetail();
     const field = await priceField();
     expect(field).toHaveValue('25.99');
     expect(field).not.toHaveFocus();
     expect(screen.getByRole('switch', FOLLOW)).toHaveAttribute('aria-checked', 'false');
     expect(
-      screen.getByText(/^Before VAT\. Floor \$19\.01: the lowest price the server accepts/),
+      screen.getByText(
+        /^Before VAT\. Any amount from the cost, \$13\.50, up; a price under the cost is refused\./,
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText('B2B base price')).toBeInTheDocument();
     expect(screen.getByText('Supplier cost')).toBeInTheDocument();
@@ -112,7 +114,7 @@ describe('the price form', () => {
     await openRetail();
     const field = await typePrice(user, '1');
     await user.click(screen.getByRole('button', SAVE));
-    expect(await screen.findByText(/^Below the floor\./)).toBeInTheDocument();
+    expect(await screen.findByText('Below the cost of $13.50. Enter the cost or more.')).toBeInTheDocument();
     expect(field).toHaveAttribute('aria-invalid', 'true');
     expect(screen.queryByText('Shop price saved')).not.toBeInTheDocument();
   });

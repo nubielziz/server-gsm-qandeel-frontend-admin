@@ -1,5 +1,5 @@
 // Tests for the dialogs of the Prices part, run through the whole app against the dev mock API: add a fixed price (the service menu, the
-// server's floor under the price and its refusals), edit one (only what changed is sent), and remove one after a review step.
+// server's cost under the price and its refusals), edit one (only what changed is sent), and remove one after a review step.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -30,7 +30,7 @@ async function openEdit(user: User) {
 }
 
 describe('adding a fixed price', () => {
-  it('shows the floor under the price once a service is chosen, then saves a valid price', async () => {
+  it('shows the cost under the price once a service is chosen, then saves a valid price', async () => {
     const user = userEvent.setup();
     await openPrices();
     const dialog = await openAdd(user);
@@ -39,7 +39,7 @@ describe('adding a fixed price', () => {
     const options = within(service)
       .getAllByRole('option')
       .map((option) => option.textContent);
-    expect(options).toContain('AT&T USA Premier Unlock (floor $14.31)');
+    expect(options).toContain('AT&T USA Premier Unlock (cost $13.50)');
     // A service that already has a fixed price is not offered again.
     expect(options.some((text) => text?.startsWith(ICLOUD))).toBe(false);
 
@@ -50,12 +50,12 @@ describe('adding a fixed price', () => {
     // By the service's id: user-event matches an option's text as HTML, where the & of AT&T is escaped.
     await user.selectOptions(service, '5');
     expect(
-      within(dialog).getByText('Must be at or above $14.31, the floor (cost plus minimum profit).'),
+      within(dialog).getByText('Any amount from the cost, $13.50, up. A price under the cost is refused.'),
     ).toBeInTheDocument();
     await user.type(within(dialog).getByLabelText('Price (USD)'), '10');
     await user.click(within(dialog).getByRole('button', { name: 'Save fixed price' }));
     expect(
-      await within(dialog).findByText('Below the floor of $14.31 (cost $13.50 plus $0.81 minimum profit).'),
+      await within(dialog).findByText('Below the cost of $13.50. Enter the cost or more.'),
     ).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Price (USD)')).toHaveAttribute('aria-invalid', 'true');
 
@@ -172,7 +172,7 @@ describe('editing a fixed price', () => {
       http.patch('*/admin/client-prices/:id', async ({ request }) => {
         body = await request.json();
         return problem(422, 'VALIDATION_FAILED', 'Check the form', 'Some fields need attention.', [
-          { field: 'price', message: 'Below the floor.' },
+          { field: 'price', message: 'Below the cost of $13.50. Enter the cost or more.' },
         ]);
       }),
     );
@@ -181,7 +181,9 @@ describe('editing a fixed price', () => {
     await user.clear(within(dialog).getByLabelText('Price (USD)'));
     await user.type(within(dialog).getByLabelText('Price (USD)'), '0.05');
     await user.click(within(dialog).getByRole('button', { name: 'Save fixed price' }));
-    expect(await within(dialog).findByText('Below the floor.')).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText('Below the cost of $13.50. Enter the cost or more.'),
+    ).toBeInTheDocument();
     expect(body).toEqual({ price: '0.0500' });
   });
 

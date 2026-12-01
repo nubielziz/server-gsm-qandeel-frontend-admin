@@ -23,7 +23,7 @@ export type PricingTrace = {
   source: string | null;
   steps: TraceStep[];
   floor: number | null;
-  /** True when the price was raised to the floor (cost plus the minimum profit). */
+  /** True when the price was raised to the floor, which is the cost (decision 081). */
   clamped: boolean;
   /** Other plain values of the snapshot, so a snapshot without steps still shows something. */
   extras: [label: string, value: string][];

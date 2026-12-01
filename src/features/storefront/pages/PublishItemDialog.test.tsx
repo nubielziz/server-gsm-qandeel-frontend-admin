@@ -65,7 +65,7 @@ describe('what the dialog starts with', () => {
     expect(dialog.getByRole('radio', { name: /^Keep the current price \(\$8\.49\)/ })).not.toBeChecked();
   });
 
-  it('starts a typed price in the mono field with the floor as its hint', async () => {
+  it('starts a typed price in the mono field with the cost as its hint', async () => {
     const user = userEvent.setup();
     await openPreview();
     const dialog = await openRowDialog(user, codeOf(4));
@@ -73,7 +73,9 @@ describe('what the dialog starts with', () => {
     const field = dialog.getByLabelText('Price shown to customers (USD, before VAT)');
     expect(field).toHaveValue('9.99');
     expect(field).toHaveClass('mono');
-    expect(dialog.getByText('Floor $8.39: the lowest price the server accepts.')).toBeInTheDocument();
+    expect(
+      dialog.getByText('Any amount from the cost, $7.20, up. Selling under the cost is refused.'),
+    ).toBeInTheDocument();
   });
 
   it('turns the rule option off for a service no rule prices', async () => {
@@ -218,14 +220,14 @@ describe('the shop price', () => {
     expect(itemWrites(requests, 'PATCH')).toHaveLength(0);
   });
 
-  it('shows the floor’s refusal under the price field in the server’s words', async () => {
+  it('shows the cost’s refusal under the price field in the server’s words', async () => {
     const user = userEvent.setup();
     await openPreview();
     const dialog = await openRowDialog(user, codeOf(1));
     await user.click(dialog.getByRole('radio', { name: /^Type a price/ }));
     await user.type(dialog.getByLabelText('Price shown to customers (USD, before VAT)'), '10');
     await user.click(dialog.getByRole('button', { name: 'Save' }));
-    expect(await dialog.findByText('Below the storefront floor of $15.74.')).toBeInTheDocument();
+    expect(await dialog.findByText('Below the cost of $13.50. Enter the cost or more.')).toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Edit row' })).toBeInTheDocument();
   });
 

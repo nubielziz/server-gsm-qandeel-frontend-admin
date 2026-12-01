@@ -1,5 +1,5 @@
 // PriceRows: the rows of the shop price form as label-left rows: "Follow the pricing rule" as a Yes | No switch, the typed price with the
-// server's floor when it is No, and the B2B base price and the supplier cost read-only. Every figure is the server's. The same values and
+// server's cost (the lowest price) when it is No, and the B2B base price and the supplier cost read-only. Every figure is the server's. The same values and
 // rules as the Storefront price dialog's body (shop/priceForm.ts); only the drawing differs.
 import { useId } from 'react';
 import { useController, type UseFormReturn } from 'react-hook-form';
@@ -44,7 +44,7 @@ export function PriceRows({ form, listing }: PriceRowsProps) {
           className="mono"
           inputMode="decimal"
           autoComplete="off"
-          hint={`Before VAT. Floor ${money(listing.floorPrice)}: the lowest price the server accepts. Customers see this price in their own currency with VAT added.`}
+          hint={`Before VAT. Any amount from the cost, ${money(listing.floorPrice)}, up; a price under the cost is refused. Customers see this price in their own currency with VAT added.`}
           error={errors.retailPrice}
           {...register('retailPrice', { validate: (_value, values) => priceProblem(values) })}
         />

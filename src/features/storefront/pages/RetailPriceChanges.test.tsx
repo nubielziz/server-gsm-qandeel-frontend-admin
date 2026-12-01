@@ -76,7 +76,7 @@ describe('the list', () => {
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
     const table = await tableNamed(CHANGES);
     expect(table.getAllByText('Waiting for approval')).toHaveLength(3);
-    for (const word of ['Followed the cost', 'Rule changed', 'Floor changed', 'Stopped following']) {
+    for (const word of ['Followed the cost', 'Rule changed', 'Lowest price changed', 'Stopped following']) {
       expect(table.getByText(word)).toBeInTheDocument();
       // A status is a small square and its word, not a badge.
       expect(table.getByText(word).closest('.badge')).toBeNull();

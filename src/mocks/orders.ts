@@ -191,7 +191,8 @@ function stateOf(order: DemoOrder): Pick<Order, 'status' | 'queue' | 'reviewReas
 // What the resolver decided at order time: the price source and the steps that led to it (an assumed shape).
 function snapshotOf(order: DemoOrder, service: DemoService): JsonObject {
   const unit = order.price / order.qty;
-  const floor = service.cost + service.minProfit;
+  // The lowest price is the cost (decision 081); a service with no cost has the smallest floor there is.
+  const floor = service.cost > 0 ? service.cost : 0.0001;
   const base: JsonObject = {
     source: order.source,
     price: toMoney(unit),

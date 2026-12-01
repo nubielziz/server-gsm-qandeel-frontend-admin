@@ -13,17 +13,20 @@ import type {
   PublishState,
 } from '../types';
 
-/** Cost, floor, the rule's price and the margin of that price, as the server would send them (fixed text, never worked out). */
+/**
+ * Cost, floor, the rule's price and the margin of that price, as the server would send them (fixed text, never worked out). The floor is the
+ * cost (decision 081); the last row is a rule price that only just reaches it.
+ */
 const PRICES = [
-  ['0.1000', '0.1700', '0.2400', '58.3333'],
-  ['0.5000', '0.5800', '0.6500', '23.0769'],
-  ['2.4000', '2.8000', '3.1500', '23.8095'],
-  ['5.6000', '6.5300', '7.2900', '23.1824'],
-  ['7.2000', '8.3900', '8.9900', '19.9110'],
-  ['9.8000', '11.4200', '12.9900', '24.5574'],
-  ['13.5000', '15.7400', '16.9900', '20.5415'],
-  ['24.0000', '27.9800', '29.9900', '19.9733'],
-  ['7.2000', '8.3900', '8.3900', '14.1836'],
+  ['0.1000', '0.1000', '0.2400', '58.3333'],
+  ['0.5000', '0.5000', '0.6500', '23.0769'],
+  ['2.4000', '2.4000', '3.1500', '23.8095'],
+  ['5.6000', '5.6000', '7.2900', '23.1824'],
+  ['7.2000', '7.2000', '8.9900', '19.9110'],
+  ['9.8000', '9.8000', '12.9900', '24.5574'],
+  ['13.5000', '13.5000', '16.9900', '20.5415'],
+  ['24.0000', '24.0000', '29.9900', '19.9733'],
+  ['7.2000', '7.2000', '7.2000', '0.0000'],
 ] as const;
 
 const LONG =
@@ -237,7 +240,8 @@ export function buildPublishItems(
         detected,
         edited: false,
         cost: spec.noCost ? '0.0000' : cost,
-        floorPrice: floor,
+        // A service with no cost has the smallest floor there is.
+        floorPrice: spec.noCost ? '0.0001' : floor,
         rule: spec.noRule ? null : ruleOf({ ...spec, type }),
         rulePrice: priced ? rulePrice : null,
         priceMode: mode,
