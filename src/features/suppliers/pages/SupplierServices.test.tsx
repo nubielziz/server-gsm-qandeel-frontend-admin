@@ -1,15 +1,16 @@
-// Tests for the two ways the Services panel changes things, run through the whole app against the feature's mock API: the
-// "Edit links…" editor (move, remove and add suppliers in a service's chain) and "Import services…" (pick, preview, import).
+// Tests for the Add Services view of the Suppliers page, run through the whole app against the feature's mock API: the Services table (its
+// rows, its empty and failed states), "Edit links…" (move, remove and add suppliers in a service's chain), "Publish to the shop…", and the
+// kind of service and the fixed supplier of the form under the table.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
+import { http } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockServer } from '@/mocks/node';
 import { problem } from '@/mocks/problem';
 import { setupMockApi } from '@/test/renderApp';
 import { recordRequests } from '../test/requests';
 import { mocks, suppliersState } from '../mocks';
-import { detailOf, openSuppliers, toasts } from '../test/suppliersPage';
+import { openSuppliers, toasts } from '../test/suppliersPage';
 
 setupMockApi();
 vi.setConfig({ testTimeout: 30_000 });
@@ -18,15 +19,20 @@ afterEach(() => vi.restoreAllMocks());
 
 type User = ReturnType<typeof userEvent.setup>;
 
+/** The Add Services view of a supplier: the page's section of that name (the supplier block, the table and the form). */
+async function servicesView() {
+  return within(await screen.findByRole('region', { name: 'Add Services' }, { timeout: 10_000 }));
+}
+
 /** The row of the Services table that holds a service name. */
-async function serviceRow(detail: ReturnType<typeof within>, supplier: string, name: string) {
-  const table = within(await detail.findByRole('table', { name: `Services using ${supplier}` }));
+async function serviceRow(view: ReturnType<typeof within>, supplier: string, name: string) {
+  const table = within(await view.findByRole('table', { name: `Services using ${supplier}` }));
   return within(table.getByText(name).closest('tr') as HTMLElement);
 }
 
-async function openLinks(user: User, detail: ReturnType<typeof within>, supplier: string, service: string) {
+async function openLinks(user: User, view: ReturnType<typeof within>, supplier: string, service: string) {
   await user.click(
-    (await serviceRow(detail, supplier, service)).getByRole('button', { name: `Edit links of ${service}` }),
+    (await serviceRow(view, supplier, service)).getByRole('button', { name: `Edit links of ${service}` }),
   );
   return within(await screen.findByRole('dialog', { name: `Supplier links for ${service}` }));
 }
@@ -34,13 +40,13 @@ async function openLinks(user: User, detail: ReturnType<typeof within>, supplier
 describe('edit links', () => {
   it('shows the chain of the service, and moving the fallback up makes it the primary', async () => {
     const user = userEvent.setup();
-    await openSuppliers('/suppliers?supplier=3');
-    const detail = await detailOf('Rapid IMEI');
+    await openSuppliers('/suppliers?supplier=3&view=services');
+    const view = await servicesView();
     expect(
-      (await serviceRow(detail, 'Rapid IMEI', 'iCloud Clean / Lost Check')).getByText('Primary'),
+      (await serviceRow(view, 'Rapid IMEI', 'iCloud Clean / Lost Check')).getByText('Primary'),
     ).toBeInTheDocument();
 
-    const dialog = await openLinks(user, detail, 'Rapid IMEI', 'iCloud Clean / Lost Check');
+    const dialog = await openLinks(user, view, 'Rapid IMEI', 'iCloud Clean / Lost Check');
     const chain = within(dialog.getByRole('list', { name: 'Suppliers in order' }));
     const items = chain.getAllByRole('listitem');
     expect(items[0]).toHaveTextContent('PrimaryRapid IMEIiCloud Clean / Lost Check');
@@ -59,7 +65,7 @@ describe('edit links', () => {
     // Rapid IMEI is the fallback of that service now.
     await waitFor(async () =>
       expect(
-        (await serviceRow(detail, 'Rapid IMEI', 'iCloud Clean / Lost Check')).getByText('Fallback'),
+        (await serviceRow(view, 'Rapid IMEI', 'iCloud Clean / Lost Check')).getByText('Fallback'),
       ).toBeInTheDocument(),
     );
   });
@@ -74,9 +80,9 @@ describe('edit links', () => {
         return undefined;
       }),
     );
-    await openSuppliers('/suppliers?supplier=3');
-    const detail = await detailOf('Rapid IMEI');
-    const dialog = await openLinks(user, detail, 'Rapid IMEI', 'iCloud Clean / Lost Check');
+    await openSuppliers('/suppliers?supplier=3&view=services');
+    const view = await servicesView();
+    const dialog = await openLinks(user, view, 'Rapid IMEI', 'iCloud Clean / Lost Check');
 
     await user.click(dialog.getByRole('button', { name: 'Remove Nordic GSM' }));
     expect(
@@ -108,16 +114,16 @@ describe('edit links', () => {
 
   it('says nothing changed when the chain is the same, and unlinks a service when every supplier is removed', async () => {
     const user = userEvent.setup();
-    await openSuppliers('/suppliers?supplier=3');
-    const detail = await detailOf('Rapid IMEI');
-    const dialog = await openLinks(user, detail, 'Rapid IMEI', 'Blacklist Status (GSMA)');
+    await openSuppliers('/suppliers?supplier=3&view=services');
+    const view = await servicesView();
+    const dialog = await openLinks(user, view, 'Rapid IMEI', 'Blacklist Status (GSMA)');
     await user.click(dialog.getByRole('button', { name: 'Save links' }));
     expect(await toasts().findByText('Nothing changed')).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: /Supplier links for/ })).not.toBeInTheDocument(),
     );
 
-    const again = await openLinks(user, detail, 'Rapid IMEI', 'Blacklist Status (GSMA)');
+    const again = await openLinks(user, view, 'Rapid IMEI', 'Blacklist Status (GSMA)');
     await user.click(again.getByRole('button', { name: 'Remove Rapid IMEI' }));
     await user.click(again.getByRole('button', { name: 'Remove Nordic GSM' }));
     expect(
@@ -129,7 +135,7 @@ describe('edit links', () => {
     ).toBeInTheDocument();
     await waitFor(async () =>
       expect(
-        within(await detail.findByRole('table', { name: 'Services using Rapid IMEI' })).queryByText(
+        within(await view.findByRole('table', { name: 'Services using Rapid IMEI' })).queryByText(
           'Blacklist Status (GSMA)',
         ),
       ).not.toBeInTheDocument(),
@@ -148,9 +154,9 @@ describe('edit links', () => {
         ),
       ),
     );
-    await openSuppliers('/suppliers?supplier=3');
-    const detail = await detailOf('Rapid IMEI');
-    const dialog = await openLinks(user, detail, 'Rapid IMEI', 'iCloud Clean / Lost Check');
+    await openSuppliers('/suppliers?supplier=3&view=services');
+    const view = await servicesView();
+    const dialog = await openLinks(user, view, 'Rapid IMEI', 'iCloud Clean / Lost Check');
     await user.click(dialog.getByRole('button', { name: 'Move Nordic GSM up' }));
     await user.click(dialog.getByRole('button', { name: 'Save links' }));
     expect(await dialog.findByText('Rapid IMEI still has orders on this service.')).toBeInTheDocument();
@@ -160,237 +166,111 @@ describe('edit links', () => {
   });
 });
 
-describe('import services', () => {
-  /** The row of the picker that holds a service name. */
-  const pickerRow = (dialog: ReturnType<typeof within>, name: string) =>
-    within(dialog.getByText(name).closest('tr') as HTMLElement);
-
-  async function openImport(user: User) {
-    await openSuppliers();
-    const detail = await detailOf('Nordic GSM');
-    await user.click(await detail.findByRole('button', { name: 'Import services…' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'Import services from Nordic GSM' }));
-    await dialog.findByRole('table', { name: 'Supplier services' });
-    return { detail, dialog };
-  }
-
-  it('lists the supplier’s own services, with a search and a filter for the ones not imported yet', async () => {
-    const user = userEvent.setup();
-    const { dialog } = await openImport(user);
-    const table = within(dialog.getByRole('table', { name: 'Supplier services' }));
-    expect(table.getAllByRole('row')).toHaveLength(18); // the header and 17 services
-    expect(dialog.getByRole('button', { name: /^Preview/ })).toBeDisabled();
-    expect(dialog.getByText('0 picked')).toBeInTheDocument();
-
-    await user.click(dialog.getByRole('checkbox', { name: 'Only services not imported yet' }));
-    await waitFor(() => expect(table.getAllByRole('row')).toHaveLength(4));
-    await user.type(dialog.getByRole('searchbox', { name: "Search the supplier's services" }), 'telstra');
-    await waitFor(() => expect(table.getAllByRole('row')).toHaveLength(2));
-    expect(table.getByText('Telstra Australia Unlock')).toBeInTheDocument();
+describe('the services table', () => {
+  it('lists the services that use the supplier with their role, cost and SLA', async () => {
+    await openSuppliers('/suppliers?supplier=1&view=services');
+    const view = await servicesView();
+    const table = within(await view.findByRole('table', { name: 'Services using Nordic GSM' }));
+    expect(table.getAllByRole('row')).toHaveLength(15); // the header and 14 services
+    const primary = within(table.getByText('AT&T USA Premier Unlock').closest('tr') as HTMLElement);
+    expect(primary.getByText('Primary')).toBeInTheDocument();
+    expect(primary.getByText('$13.50')).toBeInTheDocument();
+    expect(primary.getByText('2d')).toBeInTheDocument();
+    const fallback = within(table.getByText('iCloud Clean / Lost Check').closest('tr') as HTMLElement);
+    expect(fallback.getByText('Fallback')).toBeInTheDocument();
+    expect(view.getByRole('heading', { name: /^Services\s*14$/ })).toBeInTheDocument();
   });
 
-  it('previews what would happen to the picked services, then imports them', async () => {
-    const user = userEvent.setup();
-    const { detail, dialog } = await openImport(user);
-    await user.click(pickerRow(dialog, 'Sprint USA Premium Unlock').getByRole('checkbox'));
-    await user.click(pickerRow(dialog, 'AT&T USA Premier Unlock').getByRole('checkbox'));
-    await user.click(pickerRow(dialog, 'iCloud Clean / Lost Check').getByRole('checkbox'));
-    expect(dialog.getByText('3 picked')).toBeInTheDocument();
-    await user.click(dialog.getByRole('button', { name: 'Preview (3)' }));
-
-    const preview = within(await dialog.findByRole('table', { name: 'Import preview' }));
-    expect(dialog.getByText('1 new, 1 with a changed cost, 1 already match.')).toBeInTheDocument();
-    const rows = Object.fromEntries(
-      ['Sprint USA Premium Unlock', 'AT&T USA Premier Unlock', 'iCloud Clean / Lost Check'].map((name) => [
-        name,
-        within(preview.getByText(name).closest('tr') as HTMLElement),
-      ]),
+  it('says no service uses a supplier that feeds none, and offers no Publish', async () => {
+    const state = await suppliersState();
+    state.links = state.links.filter(
+      (link) => state.catalogue.find(link.supplierServiceId)?.supplierId !== 1,
     );
-    expect(rows['Sprint USA Premium Unlock'].getByText('New')).toBeInTheDocument();
-    expect(rows['Sprint USA Premium Unlock'].getByText('$4.00')).toBeInTheDocument(); // suggested price
-    expect(rows['AT&T USA Premier Unlock'].getByText('Matches')).toBeInTheDocument();
-    expect(rows['iCloud Clean / Lost Check'].getByText('Cost changed')).toBeInTheDocument();
-    expect(rows['iCloud Clean / Lost Check'].getByText(/^was \$/)).toBeInTheDocument();
-    // The Quantity column: the supplier's own rule for a new item, one per order for a service that states none.
-    expect(preview.getByRole('columnheader', { name: 'Quantity' })).toBeInTheDocument();
-    expect(rows['Sprint USA Premium Unlock'].getByText('1–50')).toBeInTheDocument();
-    expect(rows['AT&T USA Premier Unlock'].getByText('1')).toBeInTheDocument();
-    expect(
-      rows['AT&T USA Premier Unlock'].queryByText('The service keeps its own rule.'),
-    ).not.toBeInTheDocument();
-
-    // Back keeps the picks; the import sends the new and the changed one, not the one that already matches.
-    await user.click(dialog.getByRole('button', { name: 'Back' }));
-    expect(await dialog.findByText('3 picked')).toBeInTheDocument();
-    await user.click(dialog.getByRole('button', { name: 'Preview (3)' }));
-    await dialog.findByRole('table', { name: 'Import preview' });
-    await user.click(dialog.getByRole('button', { name: 'Import 2 services' }));
-
-    expect(await toasts().findByText('2 services imported')).toBeInTheDocument();
-    expect(toasts().getByText('1 new, 1 updated')).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: /Import services from/ })).not.toBeInTheDocument(),
-    );
-    const table = within(await detail.findByRole('table', { name: 'Services using Nordic GSM' }));
-    await waitFor(() => expect(table.getAllByRole('row')).toHaveLength(16));
-    expect(table.getByText('Sprint USA Premium Unlock')).toBeInTheDocument();
+    await openSuppliers('/suppliers?supplier=1&view=services');
+    const view = await servicesView();
+    expect(await view.findByText('No services use this supplier')).toBeInTheDocument();
+    expect(view.queryByRole('table', { name: 'Services using Nordic GSM' })).not.toBeInTheDocument();
+    expect(view.queryByRole('button', { name: 'Publish to the shop…' })).not.toBeInTheDocument();
+    // The form that adds its services is right under the empty table.
+    expect(view.getByRole('heading', { name: 'Add services from Nordic GSM' })).toBeInTheDocument();
   });
 
-  it('lists packs, and says when a linked service keeps a rule of its own', async () => {
+  it('shows the server’s error with Retry, keeps the form, and loads the table when Retry works', async () => {
     const user = userEvent.setup();
+    let failing = true;
     mockServer.use(
-      http.post('*/admin/suppliers/:id/import/preview', () =>
-        HttpResponse.json({
-          items: [
-            {
-              supplierServiceId: 2,
-              name: 'Telstra Australia Unlock',
-              type: 'imei',
-              state: 'new',
-              serviceId: null,
-              serviceName: null,
-              cost: '4.2500',
-              previousCost: null,
-              suggestedPrice: '6.8000',
-              minQty: 5,
-              maxQty: 100,
-              qtyOptions: [5, 10, 25, 50, 75, 100],
-              quantityDiffers: false,
-            },
-            {
-              supplierServiceId: 1,
-              name: 'AT&T USA Premier Unlock',
-              type: 'imei',
-              state: 'matching',
-              serviceId: 5,
-              serviceName: 'AT&T USA Premier Unlock',
-              cost: '13.5000',
-              previousCost: null,
-              suggestedPrice: null,
-              minQty: 1,
-              maxQty: 20,
-              qtyOptions: [],
-              quantityDiffers: true,
-            },
-          ],
-        }),
+      http.get('*/admin/suppliers/:id', () =>
+        failing
+          ? problem(403, 'FORBIDDEN', 'No permission', 'The detail is closed for your role.')
+          : undefined,
       ),
     );
-    const { dialog } = await openImport(user);
-    await user.click(pickerRow(dialog, 'Sprint USA Premium Unlock').getByRole('checkbox'));
-    await user.click(dialog.getByRole('button', { name: 'Preview (1)' }));
-    const preview = within(await dialog.findByRole('table', { name: 'Import preview' }));
-    expect(preview.getByText('Packs 5, 10, 25, 50, 75 +1')).toBeInTheDocument();
-    const kept = within(preview.getByText('AT&T USA Premier Unlock').closest('tr') as HTMLElement);
-    expect(kept.getByText('1–20')).toBeInTheDocument();
-    expect(kept.getByText('The service keeps its own rule.')).toBeInTheDocument();
+    await openSuppliers('/suppliers?supplier=1&view=services');
+    const view = await servicesView();
+    expect(await view.findByText('Could not load the services')).toBeInTheDocument();
+    expect(view.getByText('The detail is closed for your role.')).toBeInTheDocument();
+    expect(view.getByRole('heading', { name: 'Add services from Nordic GSM' })).toBeInTheDocument();
+
+    failing = false;
+    await user.click(view.getByRole('button', { name: 'Retry' }));
+    expect(await view.findByRole('table', { name: 'Services using Nordic GSM' })).toBeInTheDocument();
   });
 
-  it('has nothing to import when every picked service already matches', async () => {
-    const user = userEvent.setup();
-    const { dialog } = await openImport(user);
-    await user.click(pickerRow(dialog, 'AT&T USA Premier Unlock').getByRole('checkbox'));
-    await user.click(dialog.getByRole('button', { name: 'Preview (1)' }));
-    await dialog.findByRole('table', { name: 'Import preview' });
-    expect(dialog.getByRole('button', { name: 'Nothing to import' })).toBeDisabled();
+  it('locks Edit links… with the permission it needs', async () => {
+    await openSuppliers('/suppliers?supplier=1&view=services', { permissions: ['suppliers:read'] });
+    const view = await servicesView();
+    const links = await view.findByRole('button', { name: 'Edit links of AT&T USA Premier Unlock' });
+    expect(links).toBeDisabled();
+    expect(links).toHaveAttribute('title', 'You need the catalog:update permission');
+  });
+});
+
+describe('the form under the table', () => {
+  it('names the supplier of the strip, with no menu to change it', async () => {
+    await openSuppliers('/suppliers?supplier=3&view=services');
+    const view = await servicesView();
+    expect(await view.findByRole('heading', { name: 'Add services from Rapid IMEI' })).toBeInTheDocument();
+    expect(view.getByText('Rapid IMEI', { selector: 'p' })).toBeInTheDocument();
+    expect(view.queryByRole('combobox', { name: 'Supplier' })).not.toBeInTheDocument();
   });
 
-  it('shows the server’s refusal of a preview inside the dialog', async () => {
+  it('starts on IMEI, and a kind of service goes into the address', async () => {
     const user = userEvent.setup();
-    mockServer.use(
-      http.post('*/admin/suppliers/:id/import/preview', () =>
-        problem(
-          409,
-          'SYNC_NEEDED',
-          'Sync first',
-          'The service list is older than a day. Sync Nordic GSM first.',
-        ),
-      ),
-    );
-    const { dialog } = await openImport(user);
-    await user.click(pickerRow(dialog, 'Sprint USA Premium Unlock').getByRole('checkbox'));
-    await user.click(dialog.getByRole('button', { name: 'Preview (1)' }));
-    expect(
-      await dialog.findByText('The service list is older than a day. Sync Nordic GSM first.'),
-    ).toBeInTheDocument();
-    expect(dialog.queryByRole('table', { name: 'Import preview' })).not.toBeInTheDocument();
-  });
-
-  it('says to sync a supplier that has no services yet', async () => {
-    const user = userEvent.setup();
-    mockServer.use(
-      http.get('*/admin/suppliers/:id/services', () =>
-        HttpResponse.json([], { headers: { 'x-total-count': '0' } }),
-      ),
-    );
-    await openSuppliers();
-    const detail = await detailOf('Nordic GSM');
-    await user.click(await detail.findByRole('button', { name: 'Import services…' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'Import services from Nordic GSM' }));
-    expect(await dialog.findByText('Sync the supplier to copy its service list.')).toBeInTheDocument();
-  });
-
-  it('narrows the list to one group, sending the type and the name, and goes back to the first page', async () => {
-    const user = userEvent.setup();
-    const asked: URLSearchParams[] = [];
-    const row = (id: number, group: string) => ({
-      id,
-      supplierId: 1,
-      remoteId: `R${id}`,
-      remoteGroup: group,
-      type: 'imei',
-      name: `Service ${id}`,
-      credit: '2.0000',
-      time: '1 hour',
-      isAvailable: true,
-      lastSeenAt: new Date().toISOString(),
-      priceChangedAt: null,
-      imported: false,
-      linkedServiceId: null,
-    });
-    mockServer.use(
-      http.get('*/admin/suppliers/:id/services', ({ request }) => {
-        const params = new URL(request.url).searchParams;
-        asked.push(params);
-        const narrowed = params.has('remoteGroup');
-        const all = Array.from({ length: narrowed ? 3 : 60 }, (_, index) => row(index + 1, 'Australia'));
-        const page = all.slice(Number(params.get('_start')), Number(params.get('_end')));
-        return HttpResponse.json(page, { headers: { 'x-total-count': String(all.length) } });
-      }),
-    );
-    const { dialog } = await openImport(user);
-    const group = dialog.getByRole('combobox', { name: 'Group' });
-    // Every named group of the supplier, with its type; the group without a name is not offered.
-    expect(
-      within(group)
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual([
-      'All groups',
-      'Apple (IMEI)',
-      'Australia (IMEI)',
-      'Canada (IMEI)',
-      'Carrier unlock (IMEI)',
-      'Generic (IMEI)',
-      'Samsung (IMEI)',
-      'USA (IMEI)',
-      'Xiaomi (IMEI)',
+    const app = await openSuppliers('/suppliers?supplier=3&view=services');
+    const view = await servicesView();
+    const kinds = within(await view.findByRole('group', { name: 'Kind of service' }));
+    expect(kinds.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'IMEI Service',
+      'Server Service',
+      'Remote Service',
+      'File Service',
     ]);
+    expect(kinds.getByRole('button', { name: 'IMEI Service' })).toHaveAttribute('aria-pressed', 'true');
 
-    await user.click(dialog.getByRole('button', { name: 'Next page' }));
-    await waitFor(() => expect(asked.at(-1)?.get('_start')).toBe('25'));
-    expect(asked.at(-1)?.has('remoteGroup')).toBe(false);
+    await user.click(kinds.getByRole('button', { name: 'Server Service' }));
+    await waitFor(() => expect(app.location()).toBe('/suppliers?supplier=3&view=services&kind=server'));
+    // The form is mounted again for the other kind (its heading and kinds with it), so look the group up again.
+    const next = within(await view.findByRole('group', { name: 'Kind of service' }));
+    await waitFor(() =>
+      expect(next.getByRole('button', { name: 'Server Service' })).toHaveAttribute('aria-pressed', 'true'),
+    );
+    expect(next.getByRole('button', { name: 'IMEI Service' })).toHaveAttribute('aria-pressed', 'false');
+    expect(view.getByRole('heading', { name: 'Add services from Rapid IMEI' })).toBeInTheDocument();
+    expect(view.getByRole('table', { name: 'Services using Rapid IMEI' })).toBeInTheDocument();
+  });
 
-    await user.selectOptions(group, 'Australia (IMEI)');
-    await waitFor(() => expect(asked.at(-1)?.get('remoteGroup')).toBe('Australia'));
-    expect(asked.at(-1)?.get('type')).toBe('imei');
-    expect(asked.at(-1)?.get('_start')).toBe('0');
-    const table = within(await dialog.findByRole('table', { name: 'Supplier services' }));
-    await waitFor(() => expect(table.getAllByRole('row')).toHaveLength(4));
+  it('opens on the kind the address names', async () => {
+    await openSuppliers('/suppliers?supplier=3&view=services&kind=file');
+    const view = await servicesView();
+    const kinds = within(await view.findByRole('group', { name: 'Kind of service' }));
+    expect(kinds.getByRole('button', { name: 'File Service' })).toHaveAttribute('aria-pressed', 'true');
+  });
 
-    await user.selectOptions(group, 'All groups');
-    await waitFor(() => expect(asked.at(-1)?.has('remoteGroup')).toBe(false));
-    expect(asked.at(-1)?.has('type')).toBe(false);
+  it('falls back to IMEI for a kind that does not exist', async () => {
+    await openSuppliers('/suppliers?supplier=3&view=services&kind=sms');
+    const view = await servicesView();
+    const kinds = within(await view.findByRole('group', { name: 'Kind of service' }));
+    expect(kinds.getByRole('button', { name: 'IMEI Service' })).toHaveAttribute('aria-pressed', 'true');
   });
 });
 
@@ -398,10 +278,10 @@ describe('publish to the shop', () => {
   it('starts a preview of the supplier’s services and opens it in the publish view', async () => {
     const user = userEvent.setup();
     const requests = recordRequests();
-    const app = await openSuppliers('/suppliers?supplier=3');
-    const detail = await detailOf('Rapid IMEI');
-    await detail.findByRole('table', { name: 'Services using Rapid IMEI' });
-    await user.click(detail.getByRole('button', { name: 'Publish to the shop…' }));
+    const app = await openSuppliers('/suppliers?supplier=3&view=services');
+    const view = await servicesView();
+    await view.findByRole('table', { name: 'Services using Rapid IMEI' });
+    await user.click(view.getByRole('button', { name: 'Publish to the shop…' }));
     await waitFor(() => expect(app.location()).toBe('/products?view=publish&run=8'), { timeout: 10_000 });
     const created = requests
       .sent()
@@ -411,10 +291,12 @@ describe('publish to the shop', () => {
   });
 
   it('needs storefront:create, and says so', async () => {
-    await openSuppliers('/suppliers?supplier=3', { permissions: ['suppliers:read', 'catalog:create'] });
-    const detail = await detailOf('Rapid IMEI');
-    await detail.findByRole('table', { name: 'Services using Rapid IMEI' });
-    const publish = detail.getByRole('button', { name: 'Publish to the shop…' });
+    await openSuppliers('/suppliers?supplier=3&view=services', {
+      permissions: ['suppliers:read', 'catalog:create'],
+    });
+    const view = await servicesView();
+    await view.findByRole('table', { name: 'Services using Rapid IMEI' });
+    const publish = view.getByRole('button', { name: 'Publish to the shop…' });
     expect(publish).toBeDisabled();
     expect(publish).toHaveAttribute('title', 'You need the storefront:create permission');
   });
@@ -431,13 +313,13 @@ describe('publish to the shop', () => {
         ]),
       ),
     );
-    const app = await openSuppliers('/suppliers?supplier=3');
-    const detail = await detailOf('Rapid IMEI');
-    await user.click(await detail.findByRole('button', { name: 'Publish to the shop…' }));
+    const app = await openSuppliers('/suppliers?supplier=3&view=services');
+    const view = await servicesView();
+    await user.click(await view.findByRole('button', { name: 'Publish to the shop…' }));
     expect(await toasts().findByText('Could not prepare the preview')).toBeInTheDocument();
     expect(
       toasts().getByText('Nothing to publish: every service of this choice is already on the shop.'),
     ).toBeInTheDocument();
-    expect(app.location()).toBe('/suppliers?supplier=3');
+    expect(app.location()).toBe('/suppliers?supplier=3&view=services');
   });
 });

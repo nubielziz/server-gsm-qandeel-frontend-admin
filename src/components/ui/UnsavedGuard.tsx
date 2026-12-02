@@ -17,6 +17,11 @@ export interface UnsavedGuardProps {
    * no part and the first one shows), so a click on that link leaves nothing and needs no question.
    */
   stays?: string;
+  /** The question's words, for a guard that holds something other than typing (work on its way): title, body and the two buttons. */
+  title?: string;
+  body?: string;
+  confirm?: string;
+  cancel?: string;
 }
 
 /**
@@ -26,7 +31,7 @@ export interface UnsavedGuardProps {
  * Side effects: while `active`, a capture-phase click listener on the document and a `beforeunload` listener on the window; "Discard changes"
  * navigates to the held address.
  */
-export function UnsavedGuard({ active, what, stays }: UnsavedGuardProps) {
+export function UnsavedGuard({ active, what, stays, title, body, confirm, cancel }: UnsavedGuardProps) {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   // The address a held-back click wanted to open.
@@ -65,10 +70,10 @@ export function UnsavedGuard({ active, what, stays }: UnsavedGuardProps) {
   return (
     <ConfirmDialog
       open
-      title="Discard your unsaved changes?"
-      body={<p>You have unsaved changes in {what}. If you go on, they are lost.</p>}
-      confirm="Discard changes"
-      cancel="Keep editing"
+      title={title ?? 'Discard your unsaved changes?'}
+      body={<p>{body ?? `You have unsaved changes in ${what}. If you go on, they are lost.`}</p>}
+      confirm={confirm ?? 'Discard changes'}
+      cancel={cancel ?? 'Keep editing'}
       kind="danger"
       onClose={() => setHeld(null)}
       onConfirm={() => void navigate(asking)}

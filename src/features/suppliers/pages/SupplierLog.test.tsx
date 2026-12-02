@@ -1,4 +1,4 @@
-// Tests for the API log at the bottom of a supplier's detail, run through the whole app against the feature's mock API: the
+// Tests for the API log at the bottom of the Health & API Log view, run through the whole app against the feature's mock API: the
 // rows and their colours, the drawer with the request and response bodies, the link to the order, and the live refresh with
 // its Pause toggle. The refresh interval is shortened so the test does not wait ten seconds.
 import { screen, waitFor, within } from '@testing-library/react';
@@ -9,7 +9,7 @@ import { mockServer } from '@/mocks/node';
 import { problem } from '@/mocks/problem';
 import { setupMockApi } from '@/test/renderApp';
 import { addCall, mocks, suppliersState } from '../mocks';
-import { detailOf, openSuppliers } from '../test/suppliersPage';
+import { openSuppliers } from '../test/suppliersPage';
 
 vi.mock('../hooks/refresh', () => ({ LOG_REFRESH_MS: 150 }));
 
@@ -17,9 +17,12 @@ setupMockApi();
 vi.setConfig({ testTimeout: 30_000 });
 beforeEach(() => mockServer.use(...mocks.handlers));
 
+/** The Health view of a supplier (the log is its last section), and the log's table. */
 async function logOf(name: string) {
-  const detail = await detailOf(name);
-  return { detail, table: within(await detail.findByRole('table', { name: 'Recent API calls' })) };
+  const health = within(
+    await screen.findByRole('region', { name: `Health and API log of ${name}` }, { timeout: 10_000 }),
+  );
+  return { health, table: within(await health.findByRole('table', { name: 'Recent API calls' })) };
 }
 
 describe('the rows', () => {
@@ -40,7 +43,7 @@ describe('the rows', () => {
   });
 
   it('colours a failed call, a rate-limited call and a slow one', async () => {
-    await openSuppliers('/suppliers?supplier=3');
+    await openSuppliers('/suppliers?supplier=3&view=health');
     const { table } = await logOf('Rapid IMEI');
     const timeout = within(table.getAllByText('504')[0].closest('tr') as HTMLElement);
     expect(timeout.getByText('504')).toHaveClass('text-crit-fg');
@@ -62,14 +65,33 @@ describe('the rows', () => {
       ),
     );
     await openSuppliers();
-    const detail = await detailOf('Nordic GSM');
-    expect(await detail.findByText('No calls yet')).toBeInTheDocument();
+    const health = within(
+      await screen.findByRole('region', { name: 'Health and API log of Nordic GSM' }, { timeout: 10_000 }),
+    );
+    expect(await health.findByText('No calls yet')).toBeInTheDocument();
     failing = true;
-    await waitFor(() => expect(detail.getByText('Could not load the API log')).toBeInTheDocument());
-    expect(detail.getByText('You cannot read the API log.')).toBeInTheDocument();
+    await waitFor(() => expect(health.getByText('Could not load the API log')).toBeInTheDocument());
+    expect(health.getByText('You cannot read the API log.')).toBeInTheDocument();
     failing = false;
-    await user.click(detail.getByRole('button', { name: 'Retry' }));
-    expect(await detail.findByText('No calls yet')).toBeInTheDocument();
+    await user.click(health.getByRole('button', { name: 'Retry' }));
+    expect(await health.findByText('No calls yet')).toBeInTheDocument();
+  });
+});
+
+describe('where the log is', () => {
+  it('belongs to the Health & API Log view, and the other views of the supplier do not draw it', async () => {
+    const user = userEvent.setup();
+    const app = await openSuppliers('/suppliers?supplier=1&view=connection');
+    expect(await screen.findByRole('form', { name: 'Connection of Nordic GSM' })).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Recent API calls' })).not.toBeInTheDocument();
+
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Views' })).getByRole('link', {
+        name: 'Health & API Log',
+      }),
+    );
+    await logOf('Nordic GSM');
+    expect(app.location()).toBe('/suppliers?supplier=1&view=health');
   });
 });
 
@@ -133,9 +155,9 @@ describe('live refresh', () => {
   it('shows a new call by itself, stops while paused and carries on when resumed', async () => {
     const user = userEvent.setup();
     await openSuppliers();
-    const { detail, table } = await logOf('Nordic GSM');
+    const { health, table } = await logOf('Nordic GSM');
     const data = await suppliersState();
-    expect(detail.getByText('Live. The newest calls appear here every 10 seconds.')).toBeInTheDocument();
+    expect(health.getByText('Live. The newest calls appear here every 10 seconds.')).toBeInTheDocument();
 
     addCall(data, {
       supplierId: 1,
@@ -146,14 +168,14 @@ describe('live refresh', () => {
     });
     expect(await table.findByText('Rate limited, retry after 5s')).toBeInTheDocument();
 
-    const pause = detail.getByRole('button', { name: 'Pause live updates' });
+    const pause = health.getByRole('button', { name: 'Pause live updates' });
     expect(pause).toHaveAttribute('aria-pressed', 'false');
     await user.click(pause);
-    expect(detail.getByRole('button', { name: 'Resume live updates' })).toHaveAttribute(
+    expect(health.getByRole('button', { name: 'Resume live updates' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    expect(detail.getByText('Paused. New calls are not shown.')).toBeInTheDocument();
+    expect(health.getByText('Paused. New calls are not shown.')).toBeInTheDocument();
 
     // Let a refresh that was already on its way finish, so it cannot pick up the call added next.
     await new Promise((resolve) => setTimeout(resolve, 300));
@@ -167,8 +189,8 @@ describe('live refresh', () => {
     await new Promise((resolve) => setTimeout(resolve, 700));
     expect(table.queryByText('Service unavailable')).not.toBeInTheDocument();
 
-    await user.click(detail.getByRole('button', { name: 'Resume live updates' }));
+    await user.click(health.getByRole('button', { name: 'Resume live updates' }));
     expect(await table.findByText('Service unavailable')).toBeInTheDocument();
-    expect(detail.getByText('Live. The newest calls appear here every 10 seconds.')).toBeInTheDocument();
+    expect(health.getByText('Live. The newest calls appear here every 10 seconds.')).toBeInTheDocument();
   });
 });

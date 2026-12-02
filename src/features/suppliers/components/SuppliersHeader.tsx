@@ -1,22 +1,16 @@
-// SuppliersHeader: the page title with how many suppliers there are, how many are not healthy and how many are low on balance,
-// and the Connect supplier button. Ports the `pageHead` of pageSuppliers in 44-p-suppliers.js.
-import { Button, Icon, PageHeader } from '@/components/ui';
+// SuppliersHeader: the page title with how many suppliers there are, how many are not healthy and how many are low on balance. Ports the
+// `pageHead` of pageSuppliers in 44-p-suppliers.js; connecting a supplier is the +Add Supplier view now (decision 046), not a header button.
+import { PageHeader } from '@/components/ui';
 import { summarize } from '../lib/state';
 import type { Supplier } from '../types';
-import type { SupplierGrants } from '../hooks/useSupplierGrants';
 
 export interface SuppliersHeaderProps {
   /** Undefined while the list loads: the title shows alone. */
   suppliers: readonly Supplier[] | undefined;
-  grants: SupplierGrants;
-  /** The empty state has its own Connect button, so the header leaves its own out (as the demo does). */
-  hideConnect?: boolean;
-  onConnect: () => void;
 }
 
-/** The title, the health counts and the Connect supplier button (disabled without `suppliers:create`). */
-export function SuppliersHeader({ suppliers, grants, hideConnect = false, onConnect }: SuppliersHeaderProps) {
-  const lock = grants.needs('suppliers:create');
+/** The title and the health counts. */
+export function SuppliersHeader({ suppliers }: SuppliersHeaderProps) {
   const counts = suppliers && suppliers.length > 0 ? summarize(suppliers) : null;
   return (
     <PageHeader
@@ -38,14 +32,6 @@ export function SuppliersHeader({ suppliers, grants, hideConnect = false, onConn
               </>
             )}
           </>
-        )
-      }
-      actions={
-        hideConnect ? undefined : (
-          <Button disabled={lock.disabled} title={lock.title} onClick={onConnect}>
-            <Icon name="plus" className="ic-sm" />
-            Connect supplier
-          </Button>
         )
       }
     />

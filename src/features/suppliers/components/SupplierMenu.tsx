@@ -1,10 +1,11 @@
 // SupplierMenu: the "⋯" menu of the supplier detail. Ports the `sup-menu` action of 44-p-suppliers.js (copy the base URL, see its
-// orders, Disable or Enable) and adds what the API allows: reroute its open orders, edit the connection and delete it.
+// orders, Disable or Enable) and adds what the API allows: reroute its open orders, open the Connection view and delete it.
 // Items that need a permission the staff member lacks are shown disabled.
 import { useNavigate } from 'react-router';
 import { Button, copyText, Icon, Menu, usePopover, type MenuItem } from '@/components/ui';
 import { ordersListPath } from '@/features/orders';
 import type { SupplierGrants } from '../hooks/useSupplierGrants';
+import { suppliersPath } from '../lib/paths';
 import { isEnabled } from '../lib/state';
 import type { Supplier, SupplierLink } from '../types';
 import type { SupplierDialogState } from './supplierDialogState';
@@ -40,10 +41,11 @@ export function SupplierMenu({ supplier, grants, links, onDialog, onEnable }: Su
       run: () => onDialog({ kind: 'reroute', supplier }),
     },
     {
-      label: 'Edit connection…',
+      // The Connection view holds the form (decision 046).
+      label: 'Edit connection',
       icon: 'edit',
       disabled: !canUpdate,
-      run: () => onDialog({ kind: 'edit', supplier }),
+      run: () => void navigate(suppliersPath({ supplier: supplier.id, view: 'connection' })),
     },
     { separator: true },
     isEnabled(supplier)

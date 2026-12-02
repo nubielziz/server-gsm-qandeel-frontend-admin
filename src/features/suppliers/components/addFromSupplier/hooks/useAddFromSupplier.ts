@@ -33,6 +33,8 @@ export type AddFromSupplierArgs = {
   type: ServiceType;
   initial?: AddInitial;
   onDone: (createdIds: Id[]) => void;
+  /** The supplier of `initial` cannot be changed (the Suppliers page chooses it). */
+  fixedSupplier?: boolean;
 };
 
 /** What the form components receive. */
@@ -43,7 +45,7 @@ export type AddState = ReturnType<typeof useAddFromSupplier>;
  * Choosing another supplier forgets the picks and the result of the first. `locked` is true while an import that stopped part-way waits to be
  * continued: its status, group and shop choice stay as they were.
  */
-export function useAddFromSupplier({ type, initial, onDone }: AddFromSupplierArgs) {
+export function useAddFromSupplier({ type, initial, onDone, fixedSupplier = false }: AddFromSupplierArgs) {
   const grants = useSupplierGrants();
   const suppliersLock = grants.needs(SUPPLIERS_READ);
   const suppliers = useSuppliers({ enabled: grants.ready && !suppliersLock.disabled });
@@ -99,6 +101,9 @@ export function useAddFromSupplier({ type, initial, onDone }: AddFromSupplierArg
   return {
     type,
     grants,
+    fixedSupplier,
+    /** The supplier the address named, also when it cannot be used (its name is still shown when the supplier is fixed). */
+    named,
     suppliers,
     suppliersLock,
     supplier,

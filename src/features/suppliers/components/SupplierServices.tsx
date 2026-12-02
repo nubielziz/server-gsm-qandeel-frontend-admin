@@ -1,18 +1,7 @@
-// SupplierServices: the "Services" panel of the detail: the services of the console that use this supplier, as primary or as
-// fallback, with the supplier's cost and the SLA. Ports `svcTbl` of supDetail in 44-p-suppliers.js, and adds the buttons
-// the API allows: "Quick add…" and "Import services…" to bring services in, "Edit links…" for one service's chain, and the link to
-// the Add Service view of the Product / Services page with this supplier chosen (the two older dialogs stay beside it).
-import {
-  Badge,
-  Button,
-  ButtonLink,
-  Count,
-  EmptyState,
-  ErrorState,
-  Icon,
-  SkeletonTable,
-} from '@/components/ui';
-import { productsPath } from '@/features/services';
+// SupplierServices: the "Services" table at the top of the Add Services view (decision 046): the services of the console that use this
+// supplier, as primary or as fallback, with the supplier's cost and the SLA. Ports `svcTbl` of supDetail in 44-p-suppliers.js, and adds
+// what the API allows: "Edit links…" for one service's chain and "Publish to the shop…". The form under it adds more services.
+import { Badge, Button, Count, EmptyState, ErrorState, Icon, SkeletonTable } from '@/components/ui';
 import { money } from '@/lib/format';
 import type { SupplierGrants } from '../hooks/useSupplierGrants';
 import { minutesText } from '../lib/metrics';
@@ -27,8 +16,6 @@ export interface SupplierServicesProps {
   error?: unknown;
   onRetry: () => void;
   grants: SupplierGrants;
-  onImport: () => void;
-  onQuickAdd: () => void;
   /** Starts a publish preview of this supplier's services in the Shop Publish view. */
   onPublish: () => void;
   /** True while the request that starts the preview is on its way. */
@@ -36,7 +23,7 @@ export interface SupplierServicesProps {
   onEditLinks: (link: SupplierLink) => void;
 }
 
-/** The services table with Quick add, Import and Edit links, and its loading, failed and empty states. */
+/** The services table with Edit links and Publish, and its loading, failed and empty states. */
 export function SupplierServices({
   supplier,
   links,
@@ -44,41 +31,14 @@ export function SupplierServices({
   error,
   onRetry,
   grants,
-  onImport,
-  onQuickAdd,
   onPublish,
   publishing,
   onEditLinks,
 }: SupplierServicesProps) {
-  const importLock = grants.needs('catalog:create');
   const linksLock = grants.needs('catalog:update');
   const publishLock = grants.needs('storefront:create');
   const rows = [...(links ?? [])].sort(
     (a, b) => a.priority - b.priority || a.serviceName.localeCompare(b.serviceName),
-  );
-  // Quick add creates services too, so it needs the same permission as the import, and so does the link to the Add Service view.
-  const addButtons = (
-    <>
-      {importLock.disabled ? (
-        <Button size="sm" disabled title={importLock.title}>
-          <Icon name="plus" className="ic-sm" />
-          Add services from this supplier
-        </Button>
-      ) : (
-        <ButtonLink size="sm" to={productsPath({ view: 'add', supplier: supplier.id })}>
-          <Icon name="plus" className="ic-sm" />
-          Add services from this supplier
-        </ButtonLink>
-      )}
-      <Button size="sm" disabled={importLock.disabled} title={importLock.title} onClick={onQuickAdd}>
-        <Icon name="bolt" className="ic-sm" />
-        Quick add…
-      </Button>
-      <Button size="sm" disabled={importLock.disabled} title={importLock.title} onClick={onImport}>
-        <Icon name="download" className="ic-sm" />
-        Import services…
-      </Button>
-    </>
   );
 
   let body;
@@ -86,8 +46,8 @@ export function SupplierServices({
   else if (links === undefined) body = <SkeletonTable cols={4} rows={4} />;
   else if (rows.length === 0) {
     body = (
-      <EmptyState icon="tag" title="No services use this supplier" cta={addButtons}>
-        Import its catalog to start selling its services.
+      <EmptyState icon="tag" title="No services use this supplier">
+        Add its services with the form below to start selling them.
       </EmptyState>
     );
   } else {
@@ -153,24 +113,21 @@ export function SupplierServices({
   }
 
   return (
-    <div className="border-b border-line xl:border-b-0 xl:border-e">
+    <div>
       <div className="panel-h !border-b-0">
         <h3 className="panel-t flex-1">Services {links !== undefined && <Count>{rows.length}</Count>}</h3>
-        {/* The empty state has its own buttons; every other state keeps them in the header. */}
+        {/* Nothing to publish while no service uses the supplier. */}
         {!(links !== undefined && rows.length === 0) && (
-          <>
-            <Button
-              size="sm"
-              loading={publishing}
-              disabled={publishLock.disabled}
-              title={publishLock.title}
-              onClick={onPublish}
-            >
-              <Icon name="upload" className="ic-sm" />
-              Publish to the shop…
-            </Button>
-            {addButtons}
-          </>
+          <Button
+            size="sm"
+            loading={publishing}
+            disabled={publishLock.disabled}
+            title={publishLock.title}
+            onClick={onPublish}
+          >
+            <Icon name="upload" className="ic-sm" />
+            Publish to the shop…
+          </Button>
         )}
       </div>
       {body}

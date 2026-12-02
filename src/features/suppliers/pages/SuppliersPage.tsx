@@ -1,45 +1,58 @@
-// SuppliersPage: the Suppliers page (`/suppliers`, the demo's `pageSuppliers` in 44-p-suppliers.js): a header with the health
-// counts, the supplier list on the left and the selected supplier's detail on the right. The selection lives in the address
-// (`?supplier=<id>`), the first supplier is selected by default. The page only composes; the server owns every number.
+// SuppliersPage: the Suppliers page (`/suppliers`), laid out like the Product / Services page (decision 046): the title with the health counts,
+// a strip of tabs with one tab per supplier, a row of text links for the views (+Add Supplier, Health & API Log, Connection, Add Services),
+// then the view. Each link is a full view of the page, kept in the address (`?supplier=<id>&view=<view>`); the confirmations (disable,
+// delete, reroute, a service's links) stay dialogs. The page only composes; the server owns every number.
 import { useState } from 'react';
-import { Button, EmptyState, ErrorState, Icon, Panel, SkeletonTable } from '@/components/ui';
+import { EmptyState, ErrorState, Panel, SkeletonTable, toast } from '@/components/ui';
 import { OrderDrawerHost } from '@/features/orders';
-import { SupplierDetailPanel } from '../components/SupplierDetailPanel';
+import { useTabEnter } from '@/lib/motion';
 import { SupplierDialogs } from '../components/SupplierDialogs';
-import { SupplierList } from '../components/SupplierList';
 import { SuppliersHeader } from '../components/SuppliersHeader';
+import { SuppliersNav } from '../components/SuppliersNav';
+import { SupplierTop } from '../components/SupplierTop';
 import type { SupplierDialogState } from '../components/supplierDialogState';
+import { AddSupplierView } from '../components/views/AddSupplierView';
+import { ConnectionView } from '../components/views/ConnectionView';
+import { HealthView } from '../components/views/HealthView';
+import { ServicesView } from '../components/views/ServicesView';
 import { useSupplierGrants } from '../hooks/useSupplierGrants';
-import { useSupplierSelection } from '../hooks/useSupplierSelection';
+import { useSupplierPageActions } from '../hooks/useSupplierPageActions';
 import { useSuppliers } from '../hooks/useSuppliers';
+import { useSuppliersAddress } from '../hooks/useSuppliersAddress';
+import { SUPPLIERS_VIEWS } from '../lib/paths';
+import { SUPPLIERS_VIEW_SPECS } from '../lib/suppliersViews';
+import type { SupplierDetail } from '../types';
 
-/** Below this width the list sits above the detail, so choosing a supplier scrolls to it (the demo's `innerWidth < 1024`). */
-const STACKED_BELOW_PX = 1024;
-
-/** The route component: loads the list, keeps the selection in the address and composes the panels and dialogs. */
+/** The route component: loads the list, reads the supplier and the view from the address and composes the rows of links, the view and the dialogs. */
 export function SuppliersPage() {
   const grants = useSupplierGrants();
   const list = useSuppliers({ enabled: grants.ready });
-  const { selected, select } = useSupplierSelection(list.suppliers);
+  const suppliers = list.query.isSuccess ? list.suppliers : undefined;
+  const { selected, view, kind, usable, open } = useSuppliersAddress(suppliers, grants);
   const [dialog, setDialog] = useState<SupplierDialogState | null>(null);
-  const connect = () => setDialog({ kind: 'connect' });
-  const empty = list.query.isSuccess && list.suppliers.length === 0;
-  const lock = grants.needs('suppliers:create');
+  const { test } = useSupplierPageActions();
+  // The view fades in from the side of the tab or link that was clicked: suppliers in the strip's order, views in the row's order.
+  const viewKey = view === 'add' ? 'add' : selected && view ? `${selected.id}:${view}` : '';
+  const viewBox = useTabEnter(viewKey, [
+    'add',
+    ...(suppliers ?? []).flatMap((supplier) => SUPPLIERS_VIEWS.map((id) => `${supplier.id}:${id}`)),
+  ]);
 
-  function choose(id: number) {
-    select(id);
-    if (window.innerWidth < STACKED_BELOW_PX)
-      document.getElementById('sup-detail')?.scrollIntoView?.({ block: 'start' });
+  function connected(supplier: SupplierDetail) {
+    open({ supplier: supplier.id, view: 'health' });
+    toast({
+      kind: 'success',
+      title: `${supplier.name} connected`,
+      body: 'Test the connection to make sure the key works.',
+      action: grants.can('suppliers:update')
+        ? { label: 'Test connection', run: () => test.mutate(supplier) }
+        : undefined,
+      ttl: 12_000,
+    });
   }
 
   let body;
-  if (list.query.isLoading || !grants.ready) {
-    body = (
-      <Panel flush>
-        <SkeletonTable cols={4} rows={6} />
-      </Panel>
-    );
-  } else if (list.query.isError) {
+  if (list.query.isError) {
     body = (
       <Panel flush>
         <ErrorState
@@ -49,51 +62,58 @@ export function SuppliersPage() {
         />
       </Panel>
     );
-  } else if (empty) {
+  } else if (view === null) {
     body = (
       <Panel flush>
-        <EmptyState
-          icon="server"
-          title="No suppliers connected"
-          cta={
-            <Button disabled={lock.disabled} title={lock.title} variant="primary" onClick={connect}>
-              <Icon name="plus" className="ic-sm" />
-              Connect supplier
-            </Button>
-          }
-        >
-          Connect a supplier API (Dhru Fusion 6.1 or REST) to import its services and start dispatching
-          orders.
+        <EmptyState icon="server" title="No suppliers connected">
+          Your role cannot connect a supplier. Ask an owner to connect one (Dhru Fusion 6.1).
         </EmptyState>
       </Panel>
     );
-  } else {
+  } else if (view === undefined) {
     body = (
-      <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <SupplierList suppliers={list.suppliers} selectedId={selected?.id} onSelect={choose} />
-        {selected && (
-          <SupplierDetailPanel key={selected.id} row={selected} grants={grants} onDialog={setDialog} />
+      <Panel flush>
+        <SkeletonTable cols={4} rows={6} />
+      </Panel>
+    );
+  } else if (view === 'add') {
+    body = <AddSupplierView grants={grants} onConnected={connected} />;
+  } else if (selected) {
+    // A new supplier or view starts with fresh state: the forms are filled from the supplier they show.
+    const key = `${selected.id}:${view}`;
+    body = (
+      <>
+        <SupplierTop key={selected.id} supplier={selected} grants={grants} onDialog={setDialog} />
+        {view === 'health' && <HealthView key={key} supplier={selected} grants={grants} />}
+        {view === 'connection' && <ConnectionView key={key} supplier={selected} grants={grants} />}
+        {view === 'services' && (
+          <ServicesView
+            key={key}
+            supplier={selected}
+            grants={grants}
+            kind={kind}
+            onKind={(next) =>
+              open({ supplier: selected.id, view: 'services', kind: next }, { replace: true })
+            }
+            onDialog={setDialog}
+          />
         )}
-      </div>
+      </>
     );
   }
 
+  const label = SUPPLIERS_VIEW_SPECS.find((spec) => spec.id === view)?.label ?? 'Suppliers';
   return (
-    <>
-      <SuppliersHeader
-        suppliers={list.query.isSuccess ? list.suppliers : undefined}
-        grants={grants}
-        hideConnect={empty}
-        onConnect={connect}
-      />
-      {body}
+    <div className="page-frame">
+      <SuppliersHeader suppliers={suppliers} />
+      {suppliers && usable && view && (
+        <SuppliersNav suppliers={suppliers} selectedId={selected?.id} view={view} usable={usable} />
+      )}
+      <section ref={viewBox} aria-label={label} className="flex flex-1 flex-col">
+        {body}
+      </section>
       <OrderDrawerHost />
-      <SupplierDialogs
-        dialog={dialog}
-        onChange={setDialog}
-        onSelect={select}
-        canTest={grants.can('suppliers:update')}
-      />
-    </>
+      <SupplierDialogs dialog={dialog} onChange={setDialog} onDeleted={() => open({}, { replace: true })} />
+    </div>
   );
 }

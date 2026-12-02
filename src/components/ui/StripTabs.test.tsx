@@ -36,6 +36,39 @@ describe('StripTabs', () => {
     expect(screen.getByRole('link', { name: 'Remote Service' })).not.toHaveAttribute('aria-current');
   });
 
+  it('draws a marker before a label, and the link keeps the label as its name', () => {
+    render(
+      <MemoryRouter>
+        <StripTabs
+          items={[
+            {
+              id: 'a',
+              label: 'Atlas',
+              to: '/suppliers?supplier=1',
+              marker: <span data-testid="dot" aria-hidden="true" />,
+            },
+          ]}
+          current="a"
+          ariaLabel="Suppliers"
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'Atlas' })).toContainElement(screen.getByTestId('dot'));
+  });
+
+  it('describes a link with its description, which stays out of the name', () => {
+    render(
+      <MemoryRouter>
+        <StripTabs
+          items={[{ id: 'a', label: 'Atlas', to: '/suppliers?supplier=1', description: 'Degraded' }]}
+          current="a"
+          ariaLabel="Suppliers"
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'Atlas' })).toHaveAccessibleDescription('Degraded');
+  });
+
   it('marks nothing when the current id is not in the list', () => {
     renderStrip('file');
     expect(document.querySelector('[aria-current]')).toBeNull();

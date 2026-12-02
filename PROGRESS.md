@@ -11,7 +11,18 @@ merchants and customers (Arabic and English; phases 1 to 3) comes first, as a se
 session from `../STOREFRONT-HANDOFF.md` (2026-11-16: the owner removed Arabic, so the site and the console are English only, decision 039). To run the console against the real backend, start it with `VITE_API_MOCKS=false
 VITE_DEV_PROXY_TARGET=http://localhost:3000 VITE_API_BASE_URL= npm run dev` (the local env files say `VITE_API_MOCKS=true`).
 
-## Status (2026-12-02): deleting a group deletes its services (decision 045): merged, not pushed
+## Status (2026-12-02): the Suppliers page is laid out like Product / Services (decision 046)
+
+The owner's order (console only): a strip with one tab per supplier (a dot for its health), a row of views (+Add Supplier, Health & API Log,
+Connection, Add Services), each a full view kept in the address (`/suppliers?supplier=<id>&view=<view>`; `?supplier=<id>` still opens the
+supplier). Connect and Edit connection are views with a pinned bar; Quick add and Import are the +Add Service form of Product / Services with
+the supplier fixed and a kind switch (it now shows the last run that asked to go on the shop, and asks before leaving during an import).
+The left list and the four dialogs are gone (disable, delete, reroute and links stay dialogs). Kit: `StripTabs` takes `marker` and
+`description`, `UnsavedGuard` takes its own words. Lead (Opus 5.5) built it; Sonnet implementers rewrote the page tests; an Opus review
+(1 blocker, 3 should-fix, all fixed). **Checks:** typecheck, lint, build; the whole Vitest suite on the first cut (8,490 of 8,491; the one
+failure was a test added mid-run, it passes) and the touched files after the fixes. Release: console only, no backend change.
+
+## Status (2026-12-02): deleting a group deletes its services (decision 045): merged, pushed, LIVE
 
 The owner's order: "when I delete a group, delete all services assigned to it" (backend decision 082). The delete question of the Group view names
 the services that go ("removed for good, with the 4 services in them"); services that orders, suppliers or the shop use are archived by the server.

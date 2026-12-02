@@ -1,6 +1,6 @@
-// Tests for the Suppliers page, run through the whole app against the feature's mock API: the list and its counts, the selection
-// in the address, the detail (banner, stats, charts, services, connection, report line), the loading, empty and error states, and
-// what the staff member's permissions hide or disable.
+// Tests for the Suppliers page, run through the whole app against the feature's mock API: the title and its counts, the strip of suppliers and the
+// row of views with their addresses and fallbacks, the supplier block, the Health and Connection views, the empty and error states, and what the
+// staff member's permissions hide or disable. The forms, the actions and the Add Services view have their own files.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -9,7 +9,7 @@ import { mockServer } from '@/mocks/node';
 import { problem } from '@/mocks/problem';
 import { setupMockApi } from '@/test/renderApp';
 import { mocks, suppliersState } from '../mocks';
-import { detailOf, openSuppliers, supplierButton } from '../test/suppliersPage';
+import { openSuppliers } from '../test/suppliersPage';
 
 setupMockApi();
 // The page is a lazy chunk: the first test of a run waits for its modules to load, which is slow while the whole suite runs
@@ -18,80 +18,324 @@ vi.setConfig({ testTimeout: 20_000 });
 // The shared lookup mock also answers `GET /admin/suppliers`; the feature's own routes go first.
 beforeEach(() => mockServer.use(...mocks.handlers));
 
-describe('the list', () => {
-  it('counts the suppliers that are not healthy and the ones low on balance, and shows one row each', async () => {
+type User = ReturnType<typeof userEvent.setup>;
+
+/** The strip of suppliers, once the list has loaded. */
+async function stripOf() {
+  return within(await screen.findByRole('navigation', { name: 'Suppliers' }, { timeout: 10_000 }));
+}
+
+/** The row of views. */
+async function viewsOf() {
+  return within(await screen.findByRole('navigation', { name: 'Views' }, { timeout: 10_000 }));
+}
+
+/** The block every view about one supplier starts with (name, state, buttons, banner), found by the supplier's name. */
+async function topOf(name: string) {
+  return within(await screen.findByRole('region', { name }, { timeout: 10_000 }));
+}
+
+/** The Health & API Log view of a supplier. */
+async function healthOf(name: string) {
+  return within(
+    await screen.findByRole('region', { name: `Health and API log of ${name}` }, { timeout: 10_000 }),
+  );
+}
+
+/** Opens the "⋯" menu of a supplier. */
+async function openMenu(user: User, name: string) {
+  await user.click(await screen.findByRole('button', { name: `More actions for ${name}` }));
+  return within(await screen.findByRole('menu', { name: `Actions for ${name}` }));
+}
+
+describe('the title', () => {
+  it('counts the suppliers that are not healthy and the ones low on balance, and has no Connect supplier button', async () => {
     await openSuppliers();
     expect(await screen.findByText(/^6 suppliers/)).toBeInTheDocument();
     expect(screen.getByText('1 not healthy')).toBeInTheDocument();
     expect(screen.getByText('1 low on prepaid balance')).toBeInTheDocument();
+    // Connecting a supplier is the Add Supplier view now.
+    expect(screen.queryByRole('button', { name: 'Connect supplier' })).not.toBeInTheDocument();
+  });
+});
 
-    const nordic = within(await supplierButton(/^Nordic GSM/));
-    expect(nordic.getByText('Healthy')).toBeInTheDocument();
-    expect(nordic.getByText(/Dhru Fusion 6\.1 · 17 open/)).toBeInTheDocument();
-    expect(nordic.getByText('3 to review')).toBeInTheDocument();
-    expect(nordic.getByText('98%')).toBeInTheDocument();
-    expect(nordic.getByText('$1,850')).toBeInTheDocument();
-
-    const rapid = within(await supplierButton(/^Rapid IMEI/));
-    expect(rapid.getByText('Degraded')).toBeInTheDocument();
-    expect(rapid.getByText('35%')).toHaveClass('text-serious-fg');
-
-    const gulf = within(await supplierButton(/^Gulf Server Hub/));
-    expect(gulf.getByText('$38 low')).toHaveClass('text-warn-fg');
+describe('the strip of suppliers', () => {
+  it('has one link for each supplier, named by the supplier, with a dot that only decorates', async () => {
+    await openSuppliers();
+    const strip = await stripOf();
+    const rows = (await suppliersState()).suppliers.list();
+    const links = strip.getAllByRole('link');
+    expect(links).toHaveLength(6);
+    for (const row of rows) {
+      const link = strip.getByRole('link', { name: row.name });
+      expect(link).toHaveAttribute('href', `/suppliers?supplier=${row.id}&view=health`);
+      const dot = link.querySelector('.dot');
+      expect(dot).not.toBeNull();
+      expect(dot).toHaveAttribute('aria-hidden', 'true');
+    }
+    expect(strip.getByRole('link', { name: 'Nordic GSM' })).toHaveAttribute(
+      'href',
+      '/suppliers?supplier=1&view=health',
+    );
+    expect(strip.getByRole('link', { name: 'Rapid IMEI' })).toHaveAttribute(
+      'href',
+      '/suppliers?supplier=3&view=health',
+    );
   });
 
-  it('shows the first supplier and keeps the choice of another in the address', async () => {
+  it('marks the first supplier as the current one on the bare page, and the one in the address otherwise', async () => {
+    await openSuppliers();
+    const strip = await stripOf();
+    expect(strip.getByRole('link', { name: 'Nordic GSM' })).toHaveAttribute('aria-current', 'page');
+    expect(strip.getByRole('link', { name: 'Gulf Server Hub' })).not.toHaveAttribute('aria-current');
+    expect(strip.getAllByRole('link').filter((link) => link.hasAttribute('aria-current'))).toHaveLength(1);
+    await topOf('Nordic GSM');
+  });
+
+  it('opens another supplier with a click and keeps the choice in the address', async () => {
     const user = userEvent.setup();
     const app = await openSuppliers();
-    expect(await supplierButton(/^Nordic GSM/)).toHaveAttribute('aria-current', 'true');
-    await detailOf('Nordic GSM');
-
-    await user.click(await supplierButton(/^Rapid IMEI/));
-    expect(app.location()).toBe('/suppliers?supplier=3');
-    const detail = await detailOf('Rapid IMEI');
-    expect(await supplierButton(/^Rapid IMEI/)).toHaveAttribute('aria-current', 'true');
-    expect(await supplierButton(/^Nordic GSM/)).not.toHaveAttribute('aria-current');
-    expect(detail.getByRole('alert')).toHaveTextContent('Success rate fell to 35% in the last hour');
+    await topOf('Nordic GSM');
+    await user.click((await stripOf()).getByRole('link', { name: 'Rapid IMEI' }));
+    expect(app.location()).toBe('/suppliers?supplier=3&view=health');
+    const rapid = await topOf('Rapid IMEI');
+    expect(rapid.getByRole('alert')).toHaveTextContent('Success rate fell to 35% in the last hour');
+    const strip = await stripOf();
+    expect(strip.getByRole('link', { name: 'Rapid IMEI' })).toHaveAttribute('aria-current', 'page');
+    expect(strip.getByRole('link', { name: 'Nordic GSM' })).not.toHaveAttribute('aria-current');
+    expect(screen.queryByRole('region', { name: 'Nordic GSM' })).not.toBeInTheDocument();
   });
 
-  it('opens the supplier named in the address, and the first one when the address names none that exists', async () => {
+  it('keeps the open view when another supplier is chosen', async () => {
+    const user = userEvent.setup();
+    const app = await openSuppliers('/suppliers?supplier=1&view=connection');
+    expect(await screen.findByRole('form', { name: 'Connection of Nordic GSM' })).toBeInTheDocument();
+    const strip = await stripOf();
+    expect(strip.getByRole('link', { name: 'Gulf Server Hub' })).toHaveAttribute(
+      'href',
+      '/suppliers?supplier=2&view=connection',
+    );
+    await user.click(strip.getByRole('link', { name: 'Gulf Server Hub' }));
+    expect(await screen.findByRole('form', { name: 'Connection of Gulf Server Hub' })).toBeInTheDocument();
+    expect(app.location()).toBe('/suppliers?supplier=2&view=connection');
+  });
+
+  it('has no current supplier on the Add Supplier view, and its links open the supplier’s health', async () => {
+    const user = userEvent.setup();
+    const app = await openSuppliers('/suppliers?supplier=1&view=add');
+    expect(await screen.findByRole('form', { name: 'Add Supplier' })).toBeInTheDocument();
+    const strip = await stripOf();
+    expect(strip.getAllByRole('link').filter((link) => link.hasAttribute('aria-current'))).toHaveLength(0);
+    expect(strip.getByRole('link', { name: 'Gulf Server Hub' })).toHaveAttribute(
+      'href',
+      '/suppliers?supplier=2&view=health',
+    );
+    await user.click(strip.getByRole('link', { name: 'Gulf Server Hub' }));
+    await healthOf('Gulf Server Hub');
+    expect(app.location()).toBe('/suppliers?supplier=2&view=health');
+  });
+});
+
+describe('the row of views', () => {
+  it('lists Add Supplier, Health & API Log, Connection and Add Services, with a plus that only decorates', async () => {
+    await openSuppliers();
+    const views = await viewsOf();
+    const links = views.getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual([
+      '+Add Supplier',
+      'Health & API Log',
+      'Connection',
+      'Add Services',
+    ]);
+    // The plus is not part of the link's name.
+    const add = views.getByRole('link', { name: 'Add Supplier' });
+    expect(add.querySelector('span')).toHaveAttribute('aria-hidden', 'true');
+    expect(add.querySelector('span')).toHaveTextContent('+');
+    expect(add).toHaveAttribute('href', '/suppliers?supplier=1&view=add');
+    expect(views.getByRole('link', { name: 'Health & API Log' })).toHaveAttribute(
+      'href',
+      '/suppliers?supplier=1&view=health',
+    );
+    expect(views.getByRole('link', { name: 'Connection' })).toHaveAttribute(
+      'href',
+      '/suppliers?supplier=1&view=connection',
+    );
+    expect(views.getByRole('link', { name: 'Add Services' })).toHaveAttribute(
+      'href',
+      '/suppliers?supplier=1&view=services',
+    );
+  });
+
+  it('opens the health of the first supplier on the bare page, and marks Health & API Log as the current view', async () => {
+    await openSuppliers();
+    await healthOf('Nordic GSM');
+    const views = await viewsOf();
+    expect(views.getByRole('link', { name: 'Health & API Log' })).toHaveAttribute('aria-current', 'page');
+    expect(views.getAllByRole('link').filter((link) => link.hasAttribute('aria-current'))).toHaveLength(1);
+  });
+
+  it('opens each view from its link and writes it in the address', async () => {
+    const user = userEvent.setup();
+    const app = await openSuppliers('/suppliers?supplier=2');
+    await healthOf('Gulf Server Hub');
+    const click = async (name: string) => user.click((await viewsOf()).getByRole('link', { name }));
+
+    await click('Connection');
+    expect(await screen.findByRole('form', { name: 'Connection of Gulf Server Hub' })).toBeInTheDocument();
+    expect(app.location()).toBe('/suppliers?supplier=2&view=connection');
+    expect((await viewsOf()).getByRole('link', { name: 'Connection' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    await click('Add Services');
+    expect(
+      await screen.findByRole('heading', { name: 'Add services from Gulf Server Hub' }),
+    ).toBeInTheDocument();
+    expect(app.location()).toBe('/suppliers?supplier=2&view=services');
+    expect((await viewsOf()).getByRole('link', { name: 'Add Services' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    await click('Add Supplier');
+    expect(await screen.findByRole('form', { name: 'Add Supplier' })).toBeInTheDocument();
+    expect(app.location()).toBe('/suppliers?supplier=2&view=add');
+    expect((await viewsOf()).getByRole('link', { name: 'Add Supplier' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    await click('Health & API Log');
+    await healthOf('Gulf Server Hub');
+    expect(app.location()).toBe('/suppliers?supplier=2&view=health');
+  });
+
+  it('puts the supplier block on the three views of a supplier and not on Add Supplier', async () => {
+    const user = userEvent.setup();
+    await openSuppliers();
+    await topOf('Nordic GSM');
+    for (const name of ['Connection', 'Add Services']) {
+      await user.click((await viewsOf()).getByRole('link', { name }));
+      await topOf('Nordic GSM');
+    }
+    await user.click((await viewsOf()).getByRole('link', { name: 'Add Supplier' }));
+    await screen.findByRole('form', { name: 'Add Supplier' });
+    expect(screen.queryByRole('region', { name: 'Nordic GSM' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Test connection' })).not.toBeInTheDocument();
+  });
+});
+
+describe('the address', () => {
+  it('opens the supplier named in the address, on its health', async () => {
     await openSuppliers('/suppliers?supplier=2');
-    const gulf = await detailOf('Gulf Server Hub');
-    expect(gulf.getByText('Below the $150 minimum')).toBeInTheDocument();
-    expect(await supplierButton(/^Gulf Server Hub/)).toHaveAttribute('aria-current', 'true');
+    const health = await healthOf('Gulf Server Hub');
+    expect(health.getByText('Below the $150 minimum')).toBeInTheDocument();
+    expect((await stripOf()).getByRole('link', { name: 'Gulf Server Hub' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 
   it('falls back to the first supplier for an id that does not exist', async () => {
     await openSuppliers('/suppliers?supplier=99');
-    await detailOf('Nordic GSM');
-  });
-});
-
-describe('the detail', () => {
-  it('shows the four figures, with the link to the supplier’s open orders', async () => {
-    await openSuppliers();
-    const detail = await detailOf('Nordic GSM');
-    const stat = (label: string) => detail.getByText(label).parentElement as HTMLElement;
-    expect(stat('Success, last hour')).toHaveTextContent('97.8%24 h average 98.4%');
-    expect(stat('Latency p50 / p95')).toHaveTextContent('310 ms / 806 msMedian and slowest 5%');
-    expect(stat('Open orders')).toHaveTextContent('173 need review · View');
-    expect(detail.getByRole('link', { name: 'View' })).toHaveAttribute('href', '/orders?supplierId=1');
-    expect(stat('Prepaid balance')).toHaveTextContent(
-      /\$1,850\.00About \d+ days of volume at the 7-day rate/,
+    await healthOf('Nordic GSM');
+    expect((await stripOf()).getByRole('link', { name: 'Nordic GSM' })).toHaveAttribute(
+      'aria-current',
+      'page',
     );
   });
 
-  it('warns about a degraded supplier and a down one, and colours a low balance', async () => {
+  it('falls back to the first supplier for an id that is not a number', async () => {
+    await openSuppliers('/suppliers?supplier=abc&view=connection');
+    expect(await screen.findByRole('form', { name: 'Connection of Nordic GSM' })).toBeInTheDocument();
+  });
+
+  it('falls back to the health view for a view that does not exist', async () => {
+    await openSuppliers('/suppliers?supplier=3&view=nonsense');
+    await healthOf('Rapid IMEI');
+    expect((await viewsOf()).getByRole('link', { name: 'Health & API Log' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
+  it('falls back to the health view when the role may not add a supplier, and offers no Add Supplier link', async () => {
+    await openSuppliers('/suppliers?supplier=1&view=add', { permissions: ['suppliers:read'] });
+    await healthOf('Nordic GSM');
+    const views = await viewsOf();
+    expect(views.queryByRole('link', { name: 'Add Supplier' })).not.toBeInTheDocument();
+    expect(views.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Health & API Log',
+      'Connection',
+      'Add Services',
+    ]);
+    expect(screen.queryByRole('form', { name: 'Add Supplier' })).not.toBeInTheDocument();
+  });
+});
+
+describe('no suppliers', () => {
+  const noSuppliers = () =>
+    mockServer.use(
+      http.get('*/admin/suppliers', () => HttpResponse.json([], { headers: { 'x-total-count': '0' } })),
+    );
+
+  it('opens the Add Supplier view at once for staff who may connect one, with no strip', async () => {
+    noSuppliers();
+    await openSuppliers();
+    expect(await screen.findByRole('form', { name: 'Add Supplier' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add Supplier' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Suppliers' })).not.toBeInTheDocument();
+    const views = await viewsOf();
+    expect(views.getAllByRole('link').map((link) => link.textContent)).toEqual(['+Add Supplier']);
+    expect(views.getByRole('link', { name: 'Add Supplier' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByText('No suppliers connected')).not.toBeInTheDocument();
+  });
+
+  it('opens Add Supplier for an address that names a view of a supplier too', async () => {
+    noSuppliers();
+    await openSuppliers('/suppliers?supplier=3&view=connection');
+    expect(await screen.findByRole('form', { name: 'Add Supplier' })).toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: /^Connection of/ })).not.toBeInTheDocument();
+  });
+
+  it('says there are none to staff who may not connect one, with no links', async () => {
+    noSuppliers();
+    await openSuppliers('/suppliers', { permissions: ['suppliers:read'] });
+    expect(await screen.findByText('No suppliers connected')).toBeInTheDocument();
+    expect(screen.getByText(/Ask an owner to connect one/)).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Suppliers' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Views' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Add Supplier' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Connect supplier' })).not.toBeInTheDocument();
+  });
+});
+
+describe('the supplier block', () => {
+  it('has the name, the state, the API type and host, and the buttons', async () => {
+    await openSuppliers();
+    const top = await topOf('Nordic GSM');
+    expect(top.getByRole('heading', { level: 2, name: 'Nordic GSM' })).toBeInTheDocument();
+    expect(top.getByText('Healthy')).toBeInTheDocument();
+    expect(top.getByText(/Dhru Fusion 6\.1 · api\.nordicgsm\.example/)).toBeInTheDocument();
+    expect(top.getByRole('button', { name: 'Test connection' })).toBeEnabled();
+    expect(top.getByRole('button', { name: 'Sync now' })).toBeEnabled();
+    expect(top.getByRole('button', { name: 'More actions for Nordic GSM' })).toBeInTheDocument();
+    expect(top.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('warns about a degraded supplier with the button that moves its orders', async () => {
     await openSuppliers('/suppliers?supplier=3');
-    const rapid = await detailOf('Rapid IMEI');
+    const rapid = await topOf('Rapid IMEI');
+    expect(rapid.getByText('Degraded')).toBeInTheDocument();
+    expect(rapid.getByRole('alert')).toHaveTextContent('Success rate fell to 35% in the last hour');
     expect(rapid.getByRole('button', { name: /Reroute 10 open orders/ })).toBeInTheDocument();
-    expect(rapid.getByText('35.3%')).toHaveClass('text-serious-fg');
   });
 
   it('says a supplier is not responding when its health is down', async () => {
     (await suppliersState()).suppliers.patch(1, { health: 'down' });
     await openSuppliers();
-    const nordic = await detailOf('Nordic GSM');
+    const nordic = await topOf('Nordic GSM');
     expect(await nordic.findByRole('alert')).toHaveTextContent('Nordic GSM is not responding');
     expect(nordic.getByText('Down')).toBeInTheDocument();
   });
@@ -99,13 +343,77 @@ describe('the detail', () => {
   it('does not warn about a disabled supplier, whatever its health, and stops counting it as unhealthy', async () => {
     (await suppliersState()).suppliers.patch(3, { status: 'disabled' });
     await openSuppliers('/suppliers?supplier=3');
-    const rapid = await detailOf('Rapid IMEI');
+    const rapid = await topOf('Rapid IMEI');
     expect(await rapid.findByText('Disabled')).toBeInTheDocument();
     expect(rapid.queryByRole('alert')).not.toBeInTheDocument();
     expect(await screen.findByText(/, all healthy/)).toBeInTheDocument();
   });
 
-  it('keeps the header, the figures and the log when the detail cannot be read, and recovers with Retry', async () => {
+  it('is on the Connection and Add Services views as well', async () => {
+    await openSuppliers('/suppliers?supplier=3&view=connection');
+    const rapid = await topOf('Rapid IMEI');
+    expect(rapid.getByRole('alert')).toHaveTextContent('Success rate fell to 35% in the last hour');
+    expect(rapid.getByRole('button', { name: 'Sync now' })).toBeInTheDocument();
+  });
+});
+
+describe('the menu', () => {
+  it('takes Edit connection to the Connection view, with no dialog', async () => {
+    const user = userEvent.setup();
+    const app = await openSuppliers('/suppliers?supplier=3');
+    await topOf('Rapid IMEI');
+    await user.click((await openMenu(user, 'Rapid IMEI')).getByRole('menuitem', { name: 'Edit connection' }));
+    expect(await screen.findByRole('form', { name: 'Connection of Rapid IMEI' })).toBeInTheDocument();
+    expect(app.location()).toBe('/suppliers?supplier=3&view=connection');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect((await viewsOf()).getByRole('link', { name: 'Connection' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
+  it('has the same Edit connection item on the other views, and no dots after it', async () => {
+    const user = userEvent.setup();
+    const app = await openSuppliers('/suppliers?supplier=1&view=services');
+    await topOf('Nordic GSM');
+    const menu = await openMenu(user, 'Nordic GSM');
+    expect(menu.queryByRole('menuitem', { name: 'Edit connection…' })).not.toBeInTheDocument();
+    await user.click(menu.getByRole('menuitem', { name: 'Edit connection' }));
+    expect(await screen.findByRole('form', { name: 'Connection of Nordic GSM' })).toBeInTheDocument();
+    expect(app.location()).toBe('/suppliers?supplier=1&view=connection');
+  });
+});
+
+describe('the Health & API Log view', () => {
+  it('shows the four figures, with the link to the supplier’s open orders', async () => {
+    await openSuppliers();
+    const health = await healthOf('Nordic GSM');
+    const stat = (label: string) => health.getByText(label).parentElement as HTMLElement;
+    expect(stat('Success, last hour')).toHaveTextContent('97.8%24 h average 98.4%');
+    expect(stat('Latency p50 / p95')).toHaveTextContent('310 ms / 806 msMedian and slowest 5%');
+    expect(stat('Open orders')).toHaveTextContent('173 need review · View');
+    expect(health.getByRole('link', { name: 'View' })).toHaveAttribute('href', '/orders?supplierId=1');
+    expect(stat('Prepaid balance')).toHaveTextContent(
+      /\$1,850\.00About \d+ days of volume at the 7-day rate/,
+    );
+  });
+
+  it('colours a slow success rate', async () => {
+    await openSuppliers('/suppliers?supplier=3');
+    const health = await healthOf('Rapid IMEI');
+    expect(health.getByText('35.3%')).toHaveClass('text-serious-fg');
+  });
+
+  it('colours a balance under the alert and says it is below the minimum', async () => {
+    await openSuppliers('/suppliers?supplier=2');
+    const health = await healthOf('Gulf Server Hub');
+    expect(health.getByText('Below the $150 minimum')).toHaveClass('text-warn-fg');
+    expect(health.getByText('Prepaid balance').parentElement).toHaveTextContent(
+      /\$38\.40Below the \$150 minimum/,
+    );
+  });
+
+  it('keeps the figures and the log when the detail cannot be read, and recovers with Retry', async () => {
     const user = userEvent.setup();
     let failing = true;
     mockServer.use(
@@ -116,61 +424,34 @@ describe('the detail', () => {
       ),
     );
     await openSuppliers();
-    const detail = await detailOf('Nordic GSM');
-    expect(await detail.findByText('Could not load the services')).toBeInTheDocument();
-    expect(detail.getByText('The detail is closed for your role.')).toBeInTheDocument();
-    expect(detail.getByText('97.8%')).toBeInTheDocument();
-    expect(await detail.findByRole('table', { name: 'Recent API calls' })).toBeInTheDocument();
-    expect(detail.queryByRole('img', { name: /^Line chart/ })).not.toBeInTheDocument();
+    const health = await healthOf('Nordic GSM');
+    expect(await health.findByText('Could not load the history')).toBeInTheDocument();
+    expect(health.getByText('The detail is closed for your role.')).toBeInTheDocument();
+    expect(health.getByText('97.8%')).toBeInTheDocument();
+    expect(await health.findByRole('table', { name: 'Recent API calls' })).toBeInTheDocument();
+    expect(health.queryByRole('img', { name: /^Line chart/ })).not.toBeInTheDocument();
+    // The block above still has the name and the buttons.
+    expect(await topOf('Nordic GSM')).toBeDefined();
 
     failing = false;
-    await user.click(detail.getByRole('button', { name: 'Retry' }));
-    expect(await detail.findByRole('table', { name: 'Services using Nordic GSM' })).toBeInTheDocument();
-    expect(await detail.findByRole('img', { name: /^Line chart: hourly success rate/ })).toBeInTheDocument();
+    await user.click(health.getByRole('button', { name: 'Retry' }));
+    expect(await health.findByRole('img', { name: /^Line chart: hourly success rate/ })).toBeInTheDocument();
+    expect(health.queryByText('Could not load the history')).not.toBeInTheDocument();
   });
 
   it('draws the two charts of the last 24 hours with a table of the same numbers', async () => {
     await openSuppliers();
-    const detail = await detailOf('Nordic GSM');
+    const health = await healthOf('Nordic GSM');
     expect(
-      await detail.findByRole('img', {
+      await health.findByRole('img', {
         name: /^Line chart: hourly success rate for Nordic GSM.*Latest 97\.8%/,
       }),
     ).toBeInTheDocument();
     expect(
-      detail.getByRole('img', { name: /^Line chart: hourly median latency for Nordic GSM/ }),
+      health.getByRole('img', { name: /^Line chart: hourly median latency for Nordic GSM/ }),
     ).toBeInTheDocument();
-    const table = detail.getByRole('table', { name: 'Hourly success and latency for Nordic GSM' });
+    const table = health.getByRole('table', { name: 'Hourly success and latency for Nordic GSM' });
     expect(within(table).getAllByRole('row')).toHaveLength(25);
-  });
-
-  it('lists the services that use the supplier with their role, cost and SLA', async () => {
-    await openSuppliers();
-    const detail = await detailOf('Nordic GSM');
-    const table = within(await detail.findByRole('table', { name: 'Services using Nordic GSM' }));
-    expect(table.getAllByRole('row')).toHaveLength(15); // the header and 14 services
-    const primary = within(table.getByText('AT&T USA Premier Unlock').closest('tr') as HTMLElement);
-    expect(primary.getByText('Primary')).toBeInTheDocument();
-    expect(primary.getByText('$13.50')).toBeInTheDocument();
-    expect(primary.getByText('2d')).toBeInTheDocument();
-    const fallback = within(table.getByText('iCloud Clean / Lost Check').closest('tr') as HTMLElement);
-    expect(fallback.getByText('Fallback')).toBeInTheDocument();
-    expect(detail.getByRole('heading', { name: /^Services\s*14$/ })).toBeInTheDocument();
-  });
-
-  it('shows the connection with a hint of the key and no way to copy it', async () => {
-    await openSuppliers();
-    const detail = await detailOf('Nordic GSM');
-    const connection = within(
-      (await detail.findByRole('heading', { name: 'Connection' })).parentElement
-        ?.parentElement as HTMLElement,
-    );
-    expect(connection.getByText('https://api.nordicgsm.example')).toBeInTheDocument();
-    expect(connection.getByText('sk_57••••••••')).toBeInTheDocument();
-    expect(connection.getByText('Never shown again')).toBeInTheDocument();
-    expect(connection.getByText('$150 prepaid')).toBeInTheDocument();
-    expect(connection.getByText('5 at a time, 60 per minute, 15 s timeout')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /copy api key/i })).not.toBeInTheDocument();
   });
 
   it('adds a line from the supplier report for staff who can read reports', async () => {
@@ -194,7 +475,25 @@ describe('the detail', () => {
   });
 });
 
-describe('loading, empty and error states', () => {
+describe('the Connection view', () => {
+  it('shows the connection with a hint of the key and no way to copy it', async () => {
+    await openSuppliers('/suppliers?supplier=1&view=connection');
+    const form = within(await screen.findByRole('form', { name: 'Connection of Nordic GSM' }));
+    const connection = within(
+      form.getByRole('heading', { name: 'Connection' }).parentElement?.parentElement as HTMLElement,
+    );
+    expect(connection.getByText('https://api.nordicgsm.example')).toBeInTheDocument();
+    expect(connection.getByText('sk_57••••••••')).toBeInTheDocument();
+    expect(connection.getByText('Never shown again')).toBeInTheDocument();
+    expect(connection.getByText('$150 prepaid')).toBeInTheDocument();
+    expect(connection.getByText('5 at a time, 60 per minute, 15 s timeout')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /copy api key/i })).not.toBeInTheDocument();
+    // The form that changes it is beside it.
+    expect(form.getByRole('heading', { name: 'Edit connection' })).toBeInTheDocument();
+  });
+});
+
+describe('loading and error states', () => {
   it('shows the server’s error with Retry, and loads the suppliers when Retry works', async () => {
     const user = userEvent.setup();
     let failing = true;
@@ -211,59 +510,44 @@ describe('loading, empty and error states', () => {
       await screen.findByText('Could not load the suppliers', {}, { timeout: 5000 }),
     ).toBeInTheDocument();
     expect(screen.getByText('The database is restarting.')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Suppliers' })).not.toBeInTheDocument();
     failing = false;
     await user.click(screen.getByRole('button', { name: 'Retry' }));
-    await detailOf('Nordic GSM');
-  });
-
-  it('says there are no suppliers and offers to connect one', async () => {
-    mockServer.use(
-      http.get('*/admin/suppliers', () => HttpResponse.json([], { headers: { 'x-total-count': '0' } })),
-    );
-    await openSuppliers();
-    expect(await screen.findByText('No suppliers connected')).toBeInTheDocument();
-    expect(screen.getByText(/Connect a supplier API \(Dhru Fusion 6\.1 or REST\)/)).toBeInTheDocument();
-    // The empty state has its own button; the header leaves its own out.
-    expect(screen.getAllByRole('button', { name: 'Connect supplier' })).toHaveLength(1);
+    await healthOf('Nordic GSM');
+    expect(await stripOf()).toBeDefined();
   });
 });
 
 describe('permissions', () => {
   it('lets a read-only staff member look, and disables every action with the permission it needs', async () => {
     await openSuppliers('/suppliers', { permissions: ['suppliers:read'] });
-    const detail = await detailOf('Nordic GSM');
-    const connect = screen.getByRole('button', { name: 'Connect supplier' });
-    expect(connect).toBeDisabled();
-    expect(connect).toHaveAttribute('title', 'You need the suppliers:create permission');
+    const top = await topOf('Nordic GSM');
     for (const name of ['Test connection', 'Sync now']) {
-      const button = detail.getByRole('button', { name });
+      const button = top.getByRole('button', { name });
       expect(button).toBeDisabled();
       expect(button).toHaveAttribute('title', 'You need the suppliers:update permission');
     }
-    const importButton = await detail.findByRole('button', { name: 'Import services…' });
-    expect(importButton).toBeDisabled();
-    expect(importButton).toHaveAttribute('title', 'You need the catalog:create permission');
-    const links = detail.getByRole('button', { name: 'Edit links of AT&T USA Premier Unlock' });
-    expect(links).toBeDisabled();
-    expect(links).toHaveAttribute('title', 'You need the catalog:update permission');
+    // No Connect supplier button on the page, and no Add Supplier link: both need suppliers:create.
+    expect(screen.queryByRole('button', { name: 'Connect supplier' })).not.toBeInTheDocument();
+    expect((await viewsOf()).queryByRole('link', { name: 'Add Supplier' })).not.toBeInTheDocument();
     // No report permission, no report line; no orders permission, no link to the orders and plain order numbers in the log.
+    const health = await healthOf('Nordic GSM');
     expect(screen.queryByLabelText('Supplier report')).not.toBeInTheDocument();
-    expect(detail.queryByRole('link', { name: 'View' })).not.toBeInTheDocument();
-    const log = within(await detail.findByRole('table', { name: 'Recent API calls' }));
+    expect(health.queryByRole('link', { name: 'View' })).not.toBeInTheDocument();
+    const log = within(await health.findByRole('table', { name: 'Recent API calls' }));
     expect(log.queryByRole('button', { name: /^#\d+$/ })).not.toBeInTheDocument();
   });
 
   it('disables the menu items that need a permission the staff member lacks', async () => {
     const user = userEvent.setup();
     await openSuppliers('/suppliers', { permissions: ['suppliers:read'] });
-    await detailOf('Nordic GSM');
-    await user.click(screen.getByRole('button', { name: 'More actions for Nordic GSM' }));
-    const menu = within(screen.getByRole('menu', { name: 'Actions for Nordic GSM' }));
+    await topOf('Nordic GSM');
+    const menu = await openMenu(user, 'Nordic GSM');
     expect(menu.getByRole('menuitem', { name: 'Copy base URL' })).toBeEnabled();
     for (const name of [
       'See its orders',
       'Reroute open orders…',
-      'Edit connection…',
+      'Edit connection',
       'Disable supplier…',
       'Delete supplier…',
     ]) {
@@ -271,10 +555,11 @@ describe('permissions', () => {
     }
   });
 
-  it('opens the page for a role that only reads suppliers, and not for one that cannot', async () => {
+  it('opens the page for a role that only reads suppliers', async () => {
     await openSuppliers('/suppliers', { permissions: ['suppliers:read'] });
     await waitFor(() =>
       expect(screen.getByRole('heading', { level: 1, name: 'Suppliers' })).toBeInTheDocument(),
     );
+    await healthOf('Nordic GSM');
   });
 });

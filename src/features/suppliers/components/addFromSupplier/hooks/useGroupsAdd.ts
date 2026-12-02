@@ -8,7 +8,7 @@ import type { ServiceType } from '@/lib/serviceTypes';
 import { useQuickAddRun, useStartQuickAdd, type useServiceGroups } from '../../../hooks/useQuickAdd';
 import { CONFIRM_ABOVE, isLive, pickedTotals, quickAddBody, tooManyGroups } from '../../../lib/quickAdd';
 import { refusalText } from '../../../lib/quickAddFlow';
-import { isNoRuleRefusal } from '../../../lib/quickAddPublish';
+import { isNoRuleRefusal, wantsPublishLine } from '../../../lib/quickAddPublish';
 import type { QuickAddRun, QuickAddServiceStatus, Supplier } from '../../../types';
 import { kindGroups } from '../lib/addRules';
 
@@ -63,9 +63,11 @@ export function useGroupsAdd({ supplier, groups, type, status, shop, onDone }: G
   const start = useStartQuickAdd(supplier?.id ?? 0);
   const announced = useRef(new Set<Id>());
 
-  // A run of this supplier that is still going is shown at once, also when another window started it.
+  // A run of this supplier that is still going is shown at once, also when another window started it, and so is one that ended having asked
+  // to go on the shop, so its publishing line and "Prepare the shop preview" are not lost when the form is opened again (what the Quick add
+  // dialog did, plan 6.3; decision 046 made this form the only way in).
   const latest = groups.data?.latestRun ?? null;
-  const shown = tracked ?? (latest !== null && isLive(latest) ? latest : null);
+  const shown = tracked ?? (latest !== null && (isLive(latest) || wantsPublishLine(latest)) ? latest : null);
   const { run, query } = useQuickAddRun({ id: supplier?.id ?? 0, name: supplier?.name ?? '' }, shown);
 
   // The page behind is told once for each run that ended with services added.
