@@ -131,7 +131,7 @@ describe('the Supplier row', () => {
 });
 
 describe('the groups', () => {
-  it('lists the groups of the page’s kind with what each can add, and disables one with nothing to add', async () => {
+  it('lists the groups of the page’s kind with what each can add, and locks one that is already added', async () => {
     stubGroups([
       group('imei', 'Apple', 12, 3),
       group('imei', 'Samsung', 0, 5),
@@ -140,7 +140,16 @@ describe('the groups', () => {
     const user = userEvent.setup();
     const table = await openGroups(user);
     expect(cellsOf(table, 'Apple')).toEqual(['', 'Apple', '12', '3', '–']);
-    expect(table.getByRole('checkbox', { name: 'Select Samsung' })).toBeDisabled();
+    // Samsung's services are all in the console: a lock and "Already added" instead of a tick box (decision 048).
+    expect(table.queryByRole('checkbox', { name: 'Select Samsung' })).not.toBeInTheDocument();
+    expect(table.getByRole('img', { name: 'Samsung: Already added' })).toBeInTheDocument();
+    expect(table.getByText('Already added')).toHaveAttribute(
+      'title',
+      'Every service of this group is in the console. Delete the group in Product / Services to add it again.',
+    );
+    // Apple still has services to add: a tick box, no lock.
+    expect(table.getByRole('checkbox', { name: 'Select Apple' })).toBeEnabled();
+    expect(table.queryByRole('img', { name: 'Apple: Already added' })).not.toBeInTheDocument();
     expect(table.queryByText('Credits')).not.toBeInTheDocument();
     expect(screen.getByText('0 groups picked, 0 services to add')).toBeInTheDocument();
   });
@@ -161,12 +170,19 @@ describe('the groups', () => {
     expect(screen.queryByRole('table', { name: 'Supplier groups' })).not.toBeInTheDocument();
   });
 
-  it('says there is nothing to add when every group of the kind is in the console already', async () => {
-    stubGroups([group('imei', 'Apple', 0, 6)]);
+  it('says there is nothing to add when every group of the kind is in the console already, and still lists them locked', async () => {
+    stubGroups([group('imei', 'Apple', 0, 6), group('imei', 'Packs', 0)]);
     const user = userEvent.setup();
-    await openForm();
-    await chooseSupplier(user, 'Nordic GSM');
-    expect(await screen.findByText('Nothing to add')).toBeInTheDocument();
+    const table = await openGroups(user);
+    expect(
+      screen.getByText(
+        'Nothing to add: every IMEI group of this supplier is already added, or cannot be added.',
+      ),
+    ).toBeInTheDocument();
+    expect(table.getByRole('img', { name: 'Apple: Already added' })).toBeInTheDocument();
+    // A group the supplier cannot sell is not "added": it keeps its switched-off tick box and no lock.
+    expect(table.getByRole('checkbox', { name: 'Select Packs' })).toBeDisabled();
+    expect(addButton()).toBeDisabled();
   });
 
   it('counts what the picks add up to and can pick and clear every group', async () => {
@@ -177,7 +193,8 @@ describe('the groups', () => {
     expect(screen.getByText('1 group picked, 12 services to add')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Check All' }));
     expect(screen.getByText('2 groups picked, 17 services to add')).toBeInTheDocument();
-    expect(table.getByRole('checkbox', { name: 'Select Xiaomi' })).not.toBeChecked();
+    // Xiaomi is already added: Check All leaves it alone, and it has a lock instead of a tick box.
+    expect(table.getByRole('img', { name: 'Xiaomi: Already added' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Uncheck All' }));
     expect(screen.getByText('0 groups picked, 0 services to add')).toBeInTheDocument();
   });

@@ -17,6 +17,7 @@ import {
   servicesText,
   sourceText,
   tooManyGroups,
+  isAlreadyAdded,
 } from './quickAdd';
 
 const group = (type: string, remoteGroup: string, addable: number, other = 0): ServiceGroup => ({
@@ -195,5 +196,13 @@ describe('where a run is', () => {
       '4 categories created',
     ]);
     expect(servicesText(0)).toBe('0 services');
+  });
+});
+
+describe('isAlreadyAdded', () => {
+  it('is true only when nothing is left to add and some service is in the console (decision 048)', () => {
+    expect(isAlreadyAdded({ addable: 0, imported: 4 })).toBe(true);
+    expect(isAlreadyAdded({ addable: 2, imported: 4 })).toBe(false);
+    expect(isAlreadyAdded({ addable: 0, imported: 0 })).toBe(false);
   });
 });

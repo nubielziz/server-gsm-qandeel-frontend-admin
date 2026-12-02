@@ -11,6 +11,12 @@ merchants and customers (Arabic and English; phases 1 to 3) comes first, as a se
 session from `../STOREFRONT-HANDOFF.md` (2026-11-16: the owner removed Arabic, so the site and the console are English only, decision 039). To run the console against the real backend, start it with `VITE_API_MOCKS=false
 VITE_DEV_PROXY_TARGET=http://localhost:3000 VITE_API_BASE_URL= npm run dev` (the local env files say `VITE_API_MOCKS=true`).
 
+## Status (2026-12-02): a group already added shows a lock and "Already added" (decision 048)
+
+The owner's order. The whole-groups picker locks a group whose services are all in the console and says so; when nothing is left to add the
+groups stay listed with a short line. Works with the backend's decision 084 (a deleted group can be added again). **Checks:** typecheck,
+lint, the suppliers feature's tests.
+
 ## Status (2026-12-02): the shop publishes by itself at the cost; no Shop Publish, no shop price rules, clearance (decision 047)
 
 The owner's order (backend decision 083 is the rule). Suppliers page: +Add Services and +Add Group tabs (the way fixed), without the services

@@ -139,3 +139,11 @@ export function resultLines(
   if (run.failed > 0) lines.push(`${num(run.failed)} could not be added`);
   return lines;
 }
+
+/**
+ * A group with nothing left to add because every service of it the console can sell is in the console already (decision 048): the picker
+ * shows a lock and "Already added" instead of a tick box. A group with nothing the console can sell is not "added".
+ */
+export function isAlreadyAdded(group: Pick<ServiceGroup, 'addable' | 'imported'>): boolean {
+  return group.addable === 0 && group.imported > 0;
+}

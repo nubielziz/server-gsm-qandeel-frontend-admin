@@ -1,5 +1,6 @@
 // GroupsPicker: the whole-groups picker of the Add-from-supplier form, in place: a Quick Search box, the table of the supplier's groups of the
-// page's kind with a tick box each, "Check All / Uncheck All" and what is picked. The notes about prices and the last run are gone (decision 047).
+// page's kind with a tick box each (a lock and "Already added" for a group that is in the console, decision 048), "Check All / Uncheck All"
+// and what is picked. The notes about prices and the last run are gone (decision 047).
 import { useState } from 'react';
 import {
   EmptyState,
@@ -49,19 +50,17 @@ export function GroupsPicker({ add }: { add: AddState }) {
     );
   }
   const every = allPickable(kindList);
-  if (every.groups === 0) {
-    return (
-      <EmptyState icon="check" title="Nothing to add">
-        Every {kind} service this supplier lists is already in the console, or cannot be added.
-      </EmptyState>
-    );
-  }
-
   const { picked } = groups;
   const shown = kindList.filter((group) => matchesSearch(group, text));
   return (
     <section aria-label="Groups to add" className="space-y-3 pb-4">
       <SectionHeading>Groups to add</SectionHeading>
+      {/* The groups stay listed, each one added already with its lock (decision 048), so the person sees what is there. */}
+      {every.groups === 0 && (
+        <p className="text-sm text-ink2" role="status">
+          Nothing to add: every {kind} group of this supplier is already added, or cannot be added.
+        </p>
+      )}
       <LegendBox legend="Quick Search">
         <SearchInput
           value={text}
