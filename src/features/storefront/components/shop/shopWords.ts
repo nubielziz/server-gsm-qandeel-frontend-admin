@@ -24,7 +24,8 @@ const REASON_WORDS: Readonly<Record<string, string>> = {
   quantity_text: 'the quantity is inside the name',
   multi_country: 'it names several countries',
   failed: 'an unexpected error stopped it',
-  over_limit: 'one automatic publish takes at most 5,000 services; switch it off and on again to try once more',
+  over_limit:
+    'one automatic publish takes at most 5,000 services; switch it off and on again to try once more',
 };
 
 /**
