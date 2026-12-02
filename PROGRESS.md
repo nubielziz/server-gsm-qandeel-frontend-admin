@@ -11,6 +11,14 @@ merchants and customers (Arabic and English; phases 1 to 3) comes first, as a se
 session from `../STOREFRONT-HANDOFF.md` (2026-11-16: the owner removed Arabic, so the site and the console are English only, decision 039). To run the console against the real backend, start it with `VITE_API_MOCKS=false
 VITE_DEV_PROXY_TARGET=http://localhost:3000 VITE_API_BASE_URL= npm run dev` (the local env files say `VITE_API_MOCKS=true`).
 
+## Status (2026-12-02): deleting a group deletes its services (decision 045): merged, not pushed
+
+The owner's order: "when I delete a group, delete all services assigned to it" (backend decision 082). The delete question of the Group view names
+the services that go ("removed for good, with the 4 services in them"); services that orders, suppliers or the shop use are archived by the server.
+The mock deletes a group's services. Wire types unchanged; either repository can be released first, but the backend's contract extract reads the
+mock, so push the console first.
+**Checks:** typecheck, lint, format; the Group view and services API tests (125 pass); the whole Vitest suite was NOT run.
+
 ## Status (2026-12-01): the price floor is the cost (decision 044): pushed on the owner's order
 
 The "Minimum profit" boxes are gone, every sentence names the cost, and a refusal wraps inside its column on the Pricing page. Wire types unchanged.

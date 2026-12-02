@@ -111,7 +111,7 @@ export function useGroupBulk() {
       ),
     [each],
   );
-  /** The server refuses a group that services still use (409): its words are in the summary, and the group stays. */
+  /** A group goes with its services (backend decision 082); a refusal (409: a service was added meanwhile) is in the summary, and the group stays. */
   const remove = useCallback(
     (groups: readonly ServiceCategory[]) =>
       each({ doing: 'Deleting', done: 'deleted' }, groups, (group) => deleteCategory(group.id)),

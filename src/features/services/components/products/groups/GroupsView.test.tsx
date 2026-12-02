@@ -1,6 +1,6 @@
 // Tests for the Group view, run through the whole app against the dev mock API: the list of the kind on the strip (status squares, ranks, service
 // counts, the edit link), its page and size in the address, the status square, the up and down buttons (a swap, and across a page), the
-// "With selected" strip (Activate, Deactivate, Delete with the server's refusal for a group that services still use), the Quick Search by name
+// "With selected" strip (Activate, Deactivate, Delete that takes a group's services with it), the Quick Search by name
 // (its address, the first page, the empty state, the order buttons off) and a role that may only read. A long list is in GroupsView.long.test.tsx.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -455,7 +455,7 @@ describe('with selected', () => {
     expect(await groupNames()).toContain('Xiaomi');
   });
 
-  it('deletes an empty group and tells the refusal for a group that services still use', async () => {
+  it('deletes a group with its services, and says how many go before it asks', async () => {
     const user = userEvent.setup();
     await openProducts('/products?view=add-group');
     await user.type(await screen.findByRole('textbox', { name: 'Group Name' }), 'Spare');
@@ -467,15 +467,28 @@ describe('with selected', () => {
     const question = dialogOf('Delete 2 groups?');
     expect(question.getByText('Spare')).toBeInTheDocument();
     expect(question.getByText('Apple')).toBeInTheDocument();
+    expect(question.getByText(/removed for good, with the 4 services in them\./)).toBeInTheDocument();
     await user.click(question.getByRole('button', { name: 'Delete groups' }));
-    const summary = dialogOf('1 of 2 groups deleted');
+    expect(await screen.findByText('2 groups deleted')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(async () =>
+      expect(await groupNames()).toEqual(IMEI_GROUPS.filter((name) => name !== 'Apple')),
+    );
+    const categories = (await listCategories()).data.map((category) => category.name);
+    expect(categories).not.toContain('Spare');
+    expect(categories).not.toContain('Apple');
+  });
+
+  it('says an empty group takes no service with it', async () => {
+    const user = userEvent.setup();
+    await openProducts('/products?view=add-group');
+    await user.type(await screen.findByRole('textbox', { name: 'Group Name' }), 'Spare');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.click((await groupRow('Spare')).getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
     expect(
-      await summary.findByText(/Apple still has 4 services\. Move them to another category first\./),
+      dialogOf('Delete Spare?').getByText(/This group is removed for good, with no service\./),
     ).toBeInTheDocument();
-    // The summary has two: the header's X, then the footer's button.
-    await user.click(summary.getAllByRole('button', { name: 'Close' }).at(-1) as HTMLElement);
-    await waitFor(async () => expect(await groupNames()).toEqual(IMEI_GROUPS));
-    expect((await listCategories()).data.some((category) => category.name === 'Spare')).toBe(false);
   });
 
   it('shows one toast and no summary when every ticked group is deleted', async () => {

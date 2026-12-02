@@ -1,11 +1,11 @@
-// Mock of the category routes (`/admin/service-categories*`). The mock refuses to delete a category that services still use, and stores the
+// Mock of the category routes (`/admin/service-categories*`). A delete takes the category's services with it (backend decision 082), and the mock stores the
 // order of groups all or none with the words of the backend's contract (`POST /admin/service-categories/order`, decision 078). The merchant
 // group list the pricing screens read (`GET /admin/client-groups`) is not served here: the accounts feature owns that route.
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import { problem } from '@/mocks/problem';
 import { covers, sessionPermissions } from './access';
 import { toCategory } from './dto';
-import { bodyOf, conflict, idOf, invalid, listAnswer, notFound, signedIn, textOf } from './http';
+import { bodyOf, idOf, invalid, listAnswer, notFound, signedIn, textOf } from './http';
 import { servicesStore } from './store';
 import type { MockCategory } from './types';
 
@@ -160,13 +160,10 @@ export const categoryRoutes: HttpHandler[] = [
       const stores = await servicesStore();
       const row = stores.categories.find(String(params.id));
       if (!row) return notFound('category', params.id);
-      const used = stores.services.list().filter((service) => service.categoryId === row.id).length;
-      if (used > 0) {
-        return conflict(
-          'CATEGORY_IN_USE',
-          'Category in use',
-          `${row.name} still has ${used} ${used === 1 ? 'service' : 'services'}. Move them to another category first.`,
-        );
+      // Backend decision 082: the group's services go with it. The server archives the ones orders or suppliers use (they leave every
+      // list); the mock has no archive, so it removes them all.
+      for (const service of stores.services.list().filter((service) => service.categoryId === row.id)) {
+        stores.services.remove(service.id);
       }
       stores.categories.remove(row.id);
       return new HttpResponse(null, { status: 204 });

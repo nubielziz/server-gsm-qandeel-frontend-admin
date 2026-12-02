@@ -1,5 +1,6 @@
 // GroupBulkBar: "Check All / Uncheck All   With selected: [Activate] [Deactivate] [Delete]" under the Group table. Activate and Deactivate run at
-// once; Delete asks first, and the server refuses a group that services still use: the words come back in a summary, and that group stays.
+// once; Delete asks first and names the services that go with the groups (backend decision 082: a group's delete takes its services); a
+// refusal comes back in a summary in the server's words, and that group stays.
 import { useState } from 'react';
 import { BulkSummaryDialog, Button, ConfirmDialog, WithSelected, type BulkSummary } from '@/components/ui';
 import { useGroupBulk } from '../../../hooks/useGroupActions';
@@ -14,6 +15,18 @@ export interface GroupBulkBarProps {
   /** An action ended (whatever it did): the ticks are cleared. */
   onDone: () => void;
   grants: ServiceGrants;
+}
+
+/**
+ * The services a delete takes, in words: "the 12 services in it", "no service" when the ticked groups are empty, "every service in them"
+ * when a count is missing.
+ */
+function servicesText(groups: readonly ServiceCategory[], many: boolean): string {
+  const where = many ? 'them' : 'it';
+  if (groups.some((group) => group.serviceCount === undefined)) return `every service in ${where}`;
+  const count = groups.reduce((sum, group) => sum + (group.serviceCount ?? 0), 0);
+  if (count === 0) return 'no service';
+  return `the ${count} ${count === 1 ? 'service' : 'services'} in ${where}`;
 }
 
 /** The strip and its two dialogs: the delete question and the summary of what the server refused. */
@@ -31,6 +44,7 @@ export function GroupBulkBar({ selected, onCheckAll, onUncheckAll, onDone, grant
   }
 
   const many = selected.length !== 1;
+  const services = servicesText(selected, many);
   return (
     <>
       <WithSelected count={selected.length} onCheckAll={onCheckAll} onUncheckAll={onUncheckAll}>
@@ -72,8 +86,9 @@ export function GroupBulkBar({ selected, onCheckAll, onUncheckAll, onDone, grant
           body={
             <>
               <p>
-                {many ? 'These groups are' : 'This group is'} removed for good. A group that services still
-                use cannot be deleted: the server says which, and it stays.
+                {many ? 'These groups are' : 'This group is'} removed for good, with {services}. A service
+                that orders, suppliers or the shop use is archived instead: it leaves every list, and its
+                orders keep their history.
               </p>
               {many && (
                 <ul className="mt-2 list-disc ps-5">

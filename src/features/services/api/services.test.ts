@@ -912,8 +912,12 @@ describe('categories', () => {
     expect((blank as ApiError).fieldErrors.name).toEqual(['Enter a name.']);
   });
 
-  it('refuses to delete a category that services use, and deletes an empty one', async () => {
-    await expect(deleteCategory(APPLE)).rejects.toMatchObject({ status: 409, code: 'CATEGORY_IN_USE' });
+  it('deletes a category with its services (backend decision 082), and an empty one', async () => {
+    await expect(deleteCategory(APPLE)).resolves.toBeUndefined();
+    await expect(getCategory(APPLE)).rejects.toMatchObject({ status: 404 });
+    expect((await listServices({ end: 100 })).data.some((service) => service.categoryId === APPLE)).toBe(
+      false,
+    );
     const empty = await createCategory({
       name: 'Empty',
       type: 'imei',
