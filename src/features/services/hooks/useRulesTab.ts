@@ -1,4 +1,4 @@
-// The open sub-view of the Price Rules view, kept in the address (`?view=rules&tab=shop`). A tab change starts the new tab clean: the keys of
+// The open sub-view of the Price Rules view, kept in the address (`?view=rules&tab=check`). A tab change starts the new tab clean: the keys of
 // one tab mean nothing to another (the price check's `service` is not the code stock's), so they are dropped. An unknown or forbidden tab
 // falls back to the first tab the role may open, as the address without a tab does.
 import { useCallback } from 'react';

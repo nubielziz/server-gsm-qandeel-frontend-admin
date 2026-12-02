@@ -17,6 +17,9 @@ export const TYPE_OPTIONS: readonly SelectOption[] = SERVICE_TYPES.map((type) =>
 
 /** What the Enabled switch does, in words, for the toast and the switch's accessible name. */
 export const STATUS_TOAST: Record<ServiceStatus, { title: string; body: string }> = {
-  active: { title: 'enabled', body: 'Merchants can order it again.' },
-  disabled: { title: 'disabled', body: 'Merchants no longer see it. Open orders continue.' },
+  active: { title: 'enabled', body: 'Merchants can order it again, and it goes on the shop.' },
+  disabled: {
+    title: 'disabled',
+    body: 'Merchants and shop customers no longer see it. Open orders continue.',
+  },
 };

@@ -1,5 +1,5 @@
 // One page of the price grid (`GET /admin/services/price-grid`): the figures of the Pricing view. The key starts with the shared catalog rows
-// key, so every change that makes the services list stale (a price, a switch, a bulk change, a publish run) makes the grid read again too.
+// key, so every change that makes the services list stale (a price, a switch, a bulk change, a shop price) makes the grid read again too.
 // The page before stays on screen while the next one loads, so a page change does not flash the table away.
 import { keepPreviousData } from '@tanstack/react-query';
 import type { ListQuery } from '@/lib/api';

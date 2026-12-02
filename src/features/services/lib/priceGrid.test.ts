@@ -6,7 +6,6 @@ import type { PriceGridRow } from '../types';
 import {
   ORDER_PROBLEM,
   PRICE_PROBLEM,
-  RETAIL_BLANK_PROBLEM,
   RETAIL_GROUP_PROBLEM,
   apiMark,
   changedCount,
@@ -43,6 +42,7 @@ const ROW: PriceGridRow = {
   baseMargin: '3.7800',
   floorPrice: '14.3100',
   belowFloor: false,
+  allowBelowCost: false,
   retailPrice: '25.9900',
   retailPriceSource: 'manual',
   retailMargin: '12.4900',
@@ -212,10 +212,15 @@ describe('planSave', () => {
     });
   });
 
-  it('does not take the shop price away: an emptied shop box is a problem', () => {
-    expect(planSave({ 5: { retail: '' } }, rows(ROW), RETAIL_GROUP).problems).toEqual({
-      5: { retail: RETAIL_BLANK_PROBLEM },
+  it('removes the typed shop price for an emptied shop box: the shop row is sent with price null (decision 083)', () => {
+    const plan = planSave({ 5: { retail: '' } }, rows(ROW), RETAIL_GROUP);
+    expect(plan.problems).toEqual({});
+    const body = plan.rows[0]?.prices?.body;
+    expect(body?.prices.find((entry) => entry.groupId === RETAIL_GROUP)).toEqual({
+      groupId: RETAIL_GROUP,
+      price: null,
     });
+    expect(plan.rows[0]?.prices?.cells).toContain('retail');
   });
 
   it('refuses to send group prices without the shop group when the shop price would be lost, and only then', () => {

@@ -1,6 +1,6 @@
 // Tests for the Product / Services page, run through the whole app against the dev mock API: the title, the strip of kinds and the row of
-// views (which a role sees, where an unknown or forbidden address lands) and the three extra views inside the frame (the price rules with
-// their three text links, the publish start, the code stock). Each view of the first row and the edit view have their own tests, in
+// views (which a role sees, where an unknown or forbidden address lands, where the old Shop Publish address lands) and the two extra views
+// inside the frame (the price rules with their two text links, the code stock). Each view of the first row and the edit view have their own tests, in
 // components/products/<view>/.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -23,16 +23,7 @@ vi.setConfig({ testTimeout: 20_000 });
 beforeEach(() => mockServer.use(...groupHandlers));
 afterEach(() => vi.restoreAllMocks());
 
-const ALL_VIEWS = [
-  'All',
-  'Pricing',
-  '+Add Service',
-  'Group',
-  '+Add Group',
-  'Price Rules',
-  'Shop Publish',
-  'Inventory',
-];
+const ALL_VIEWS = ['All', 'Pricing', '+Add Service', 'Group', '+Add Group', 'Price Rules', 'Inventory'];
 
 describe('the frame', () => {
   it('draws the title, the strip of kinds and the row of views for the Owner', async () => {
@@ -69,10 +60,11 @@ describe('the frame', () => {
       'href',
       '/products?view=add&type=server',
     );
-    expect(views.getByRole('link', { name: 'Shop Publish' })).toHaveAttribute(
+    expect(views.getByRole('link', { name: 'Price Rules' })).toHaveAttribute(
       'href',
-      '/products?view=publish&type=server',
+      '/products?view=rules&type=server',
     );
+    expect(views.queryByRole('link', { name: 'Shop Publish' })).not.toBeInTheDocument();
   });
 
   it('goes to another kind from the strip and stays on the same view', async () => {
@@ -148,17 +140,14 @@ describe('which views a role sees', () => {
     expect(linkTexts(await viewLinks())).toEqual(['Price Rules']);
     const links = within(await screen.findByRole('navigation', { name: 'Price rules sections' }));
     expect(currentLink(links)).toBe('Merchant price rules');
-    expect(links.getByRole('link', { name: /^Shop price rules/ })).toBeInTheDocument();
+    expect(links.queryByRole('link', { name: /^Shop price rules/ })).not.toBeInTheDocument();
     expect(links.queryByRole('link', { name: /^Price check/ })).not.toBeInTheDocument();
   });
 
-  it.each([
-    ['storefront:read', 'Shop Publish'],
-    ['inventory:read', 'Inventory'],
-  ])('opens the one view a role that holds only %s may use: %s', async (permission, label) => {
-    await openProducts('/products', { permissions: [permission] });
-    expect(linkTexts(await viewLinks())).toEqual([label]);
-    expect(currentLink(await viewLinks())).toBe(label);
+  it('opens the one view a role that holds only inventory:read may use: Inventory', async () => {
+    await openProducts('/products', { permissions: ['inventory:read'] });
+    expect(linkTexts(await viewLinks())).toEqual(['Inventory']);
+    expect(currentLink(await viewLinks())).toBe('Inventory');
   });
 });
 
@@ -170,10 +159,11 @@ describe('Price Rules', () => {
     const app = await openProducts('/products?view=rules');
     expect(await screen.findByRole('region', { name: 'Merchant price rules' })).toBeInTheDocument();
     expect(currentLink(subLinks())).toBe('Merchant price rules');
-    await user.click(subLinks().getByRole('link', { name: /^Shop price rules/ }));
-    await waitFor(() => expect(app.location()).toBe('/products?view=rules&type=imei&tab=shop'));
-    expect(await screen.findByRole('region', { name: 'Shop price rules' })).toBeInTheDocument();
-    expect(currentLink(subLinks())).toMatch(/^Shop price rules/);
+    await user.click(subLinks().getByRole('link', { name: /^Price check/ }));
+    await waitFor(() => expect(app.location()).toBe('/products?view=rules&type=imei&tab=check'));
+    expect(await screen.findByRole('region', { name: 'Price check' })).toBeInTheDocument();
+    expect(currentLink(subLinks())).toMatch(/^Price check/);
+    expect(screen.queryByRole('link', { name: /^Shop price rules/ })).not.toBeInTheDocument();
   });
 
   it('draws the sub-views as plain text links under the page’s own, with no tab strip and no card', async () => {
@@ -183,17 +173,17 @@ describe('Price Rules', () => {
     expect(within(region).queryByRole('tab')).not.toBeInTheDocument();
     expect(screen.queryByRole('tablist', { name: 'Price rules sections' })).not.toBeInTheDocument();
     expect(region.querySelector('.panel')).toBeNull();
-    expect(subLinks().getAllByRole('link')).toHaveLength(3);
+    expect(
+      subLinks()
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Merchant price rules', 'Price check']);
   });
 
-  it('tells the proposals that wait as plain words on the Shop price rules link, with no chip', async () => {
-    await openProducts('/products?view=rules');
-    const link = await screen.findByRole(
-      'link',
-      { name: 'Shop price rules (3 waiting)' },
-      { timeout: 10_000 },
-    );
-    expect(link.querySelector('.badge, .count, .tag')).toBeNull();
+  it('opens the first sub-view for the retired shop price rules address, and for one that is not known', async () => {
+    await openProducts('/products?view=rules&tab=shop');
+    expect(await screen.findByRole('region', { name: 'Merchant price rules' })).toBeInTheDocument();
+    expect(currentLink(subLinks())).toBe('Merchant price rules');
   });
 
   it('opens the first sub-view for one that is not known', async () => {
@@ -214,17 +204,19 @@ describe('Price Rules', () => {
   });
 });
 
-describe('Shop Publish', () => {
-  it('opens the start of the publish runs, with no card around it', async () => {
-    await openProducts('/products?view=publish');
-    expect(
-      await screen.findByRole(
-        'heading',
-        { level: 2, name: 'Publish services to the shop' },
-        { timeout: 10_000 },
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Shop Publish' }).querySelector('.panel')).toBeNull();
+describe('the old Shop Publish address', () => {
+  it('lands on All, with the run and the other keys dropped (the shop publishes by itself, decision 047)', async () => {
+    const app = await openProducts('/products?view=publish&run=7');
+    expect(await servicesTable()).toBeInTheDocument();
+    await waitFor(() => expect(app.location()).toBe('/products?view=all'));
+    expect(currentLink(await viewLinks())).toBe('All');
+    expect(screen.queryByRole('region', { name: 'Shop Publish' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the kind on the strip', async () => {
+    const app = await openProducts('/products?view=publish&type=server');
+    expect(await servicesTable()).toBeInTheDocument();
+    await waitFor(() => expect(app.location()).toBe('/products?view=all&type=server'));
   });
 });
 

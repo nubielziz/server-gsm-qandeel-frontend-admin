@@ -1,4 +1,4 @@
-// Which supplier and which view of the Suppliers page are on screen, kept in the address (`?supplier=4&view=connection`, decision 046). An
+// Which supplier and which view of the Suppliers page are on screen, kept in the address (`?supplier=4&view=connection`, decisions 046 and 047). An
 // unknown or missing supplier is the first one; a view that is unknown, that the role may not use, or that needs a supplier when there is
 // none falls back to the first view it may use (the supplier's health, else +Add Supplier). Every address is written by `suppliersPath`.
 import { useCallback } from 'react';

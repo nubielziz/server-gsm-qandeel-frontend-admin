@@ -19,6 +19,7 @@ const ROW: PriceGridRow = {
   baseMargin: '3.7800',
   floorPrice: '14.3100',
   belowFloor: false,
+  allowBelowCost: false,
   retailPrice: '25.9900',
   retailPriceSource: 'manual',
   retailMargin: '12.4900',

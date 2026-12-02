@@ -7,17 +7,23 @@ import { createElement, type ReactNode } from 'react';
 import { Route } from 'react-router';
 import type { ServiceType } from '@/lib/serviceTypes';
 import { mockMe, renderShell, signInAs } from '@/test/renderApp';
-import type { AddInitial } from '../components/addFromSupplier/lib/addRules';
+import type { AddInitial, AddWay } from '../components/addFromSupplier/lib/addRules';
 import { AddFromSupplierProbe } from './AddFromSupplierProbe';
 
 export type User = ReturnType<typeof userEvent.setup>;
 
 /**
  * Signs in and mounts the form for a kind (IMEI unless said) and waits for its Supplier menu; `permissions` changes what `me` says first,
- * `header` is what the host puts above the rows.
+ * `way` fixes the way in (no Add switch), `header` is what the host puts above the rows.
  */
 export async function openForm(
-  options: { type?: ServiceType; initial?: AddInitial; permissions?: string[]; header?: ReactNode } = {},
+  options: {
+    type?: ServiceType;
+    initial?: AddInitial;
+    way?: AddWay;
+    permissions?: string[];
+    header?: ReactNode;
+  } = {},
 ) {
   await signInAs();
   if (options.permissions) mockMe({ id: 1, name: 'Rami K.', permissions: options.permissions });
@@ -28,6 +34,7 @@ export async function openForm(
       element: createElement(AddFromSupplierProbe, {
         type: options.type ?? 'imei',
         initial: options.initial,
+        way: options.way,
         header: options.header,
       }),
     }),

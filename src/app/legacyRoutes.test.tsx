@@ -68,13 +68,14 @@ describe('old addresses redirect to Product / Services', () => {
     ['/catalog?open=7&section=prices', '/products?view=edit&id=7&part=pricing'],
     ['/catalog?add=6&from=groups', '/products?view=add&supplier=6&from=groups'],
     ['/catalog?view=settings&tab=categories', '/products?view=groups'],
-    // The address in the mail about shop price changes.
-    ['/catalog?view=settings&tab=shop-prices', '/products?view=rules&tab=shop'],
+    // The address the old mail about shop price changes had: the shop price rules are gone, the merchant price rules open instead.
+    ['/catalog?view=settings&tab=shop-prices', '/products?view=rules&tab=merchant'],
     ['/catalog?view=settings&tab=resolver&service=4', '/products?view=rules&tab=check&service=4'],
     ['/catalog?view=settings&tab=inventory&service=16', '/products?view=inventory&service=16'],
-    ['/catalog?view=publish&run=7', '/products?view=publish&run=7'],
-    ['/storefront?tab=publish&run=7', '/products?view=publish&run=7'],
-    ['/storefront?tab=pricing&show=all', '/products?view=rules&tab=shop&show=all'],
+    // The Shop Publish view and the shop price rules are gone (decision 047).
+    ['/catalog?view=publish&run=7', '/products?view=all'],
+    ['/storefront?tab=publish&run=7', '/products?view=all'],
+    ['/storefront?tab=pricing&show=all', '/products?view=rules&tab=merchant'],
     ['/storefront?tab=listings&q=unlock', '/products?view=all&q=unlock'],
     ['/storefront?page=2', '/products?view=all&page=2'],
   ])('%s goes to %s', async (old, target) => {
@@ -102,11 +103,25 @@ describe('old addresses redirect to Product / Services', () => {
     await pageTitle();
   });
 
-  it('keeps the address when the Product / Services page itself is the one asked for', async () => {
+  it('sends an old Shop Publish address of the page itself to All, and drops the run', async () => {
     await signInAs();
     const app = renderApp('/products?view=publish&run=7');
+    await waitFor(() => expect(app.location()).toBe('/products?view=all'), { timeout: 10_000 });
     await pageTitle('Product / Services');
-    expect(app.location()).toBe('/products?view=publish&run=7');
+  });
+
+  it('keeps the kind of an old Shop Publish address of the page itself', async () => {
+    await signInAs();
+    const app = renderApp('/products?view=publish&type=server');
+    await waitFor(() => expect(app.location()).toBe('/products?view=all&type=server'), { timeout: 10_000 });
+    await pageTitle('Product / Services');
+  });
+
+  it('keeps the address when the Product / Services page itself is the one asked for, with a view it has', async () => {
+    await signInAs();
+    const app = renderApp('/products?view=groups');
+    await pageTitle('Product / Services');
+    expect(app.location()).toBe('/products?view=groups');
   });
 });
 
@@ -160,27 +175,27 @@ describe('the retired Commissions page goes to the ledger of Money', () => {
 
 describe('before the permission gate', () => {
   it('lets a role that may open Product / Services but not Shop content follow an old pricing link', async () => {
-    // pricing:read opens Product / Services (its shop price rules) and no longer opens Shop content, where the old Retail pricing tab was.
+    // pricing:read opens Product / Services (its price rules) and no longer opens Shop content, where the old Retail pricing tab was.
     mockMe({ permissions: ['pricing:read'] });
     const app = renderApp('/storefront?tab=pricing');
-    await waitFor(() => expect(app.location()).toBe('/products?view=rules&tab=shop'), {
+    await waitFor(() => expect(app.location()).toBe('/products?view=rules&tab=merchant'), {
       timeout: 10_000,
     });
     await pageTitle();
     expect(screen.queryByText('You do not have access to this page')).not.toBeInTheDocument();
   });
 
-  it('lets a role that holds only storefront:read follow an old publish link', async () => {
+  it('sends a role that holds only storefront:read from an old publish link to All, where the page refuses it: nothing there is for it now', async () => {
     mockMe({ permissions: ['storefront:read'] });
     const app = renderApp('/storefront?tab=publish&run=7');
-    await waitFor(() => expect(app.location()).toBe('/products?view=publish&run=7'), { timeout: 10_000 });
-    await pageTitle();
-    expect(screen.queryByText('You do not have access to this page')).not.toBeInTheDocument();
+    await waitFor(() => expect(app.location()).toBe('/products?view=all'), { timeout: 10_000 });
+    expect(
+      await screen.findByText('You do not have access to this page', {}, { timeout: 10_000 }),
+    ).toBeInTheDocument();
   });
 
   it.each([
     [['pricing:read'], '/services?belowFloor=true', '/products?view=rules'],
-    [['storefront:read'], '/storefront?tab=listings&q=unlock', '/products?view=publish'],
     [['inventory:read'], '/services?tab=categories', '/products?view=inventory'],
     [['pricing:read'], '/catalog?open=7&section=prices', '/products?view=rules'],
   ])(
@@ -202,9 +217,7 @@ describe('before the permission gate', () => {
     expect(
       await screen.findByText('You do not have access to this page', {}, { timeout: 10_000 }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText('catalog:read or pricing:read or inventory:read or storefront:read'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('catalog:read or pricing:read or inventory:read')).toBeInTheDocument();
   });
 });
 

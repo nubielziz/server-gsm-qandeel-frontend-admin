@@ -1,4 +1,4 @@
-// The Catalog join of the services mock: what a service row says about its supplier chain, its shop page, its shop price and what needs a
+// The Catalog join of the services mock: what a service row says about its supplier chain, its shop page, its typed shop price and what needs a
 // person, worked out at request time from the suppliers and storefront mock stores (nothing is copied), and the Catalog filters of
 // `GET /admin/services` (the stock, attention, supplier and shop ones). The mock plays the server: it leaves out the keys a session may not read and refuses a filter it may not use.
 import { shopFactsReader, type ShopFacts } from '@/features/storefront/mocks';
@@ -10,10 +10,8 @@ import type { Stores } from './seed';
 import type { MockService } from './types';
 import type { AttentionReason, ShopBlockReason } from '../types';
 
-/** The two permissions the Catalog keys depend on, and the readers of the other two mocks, taken once per request. */
+/** The permission the Catalog keys depend on, and the readers of the other two mocks, taken once per request. */
 export type ServiceJoin = {
-  /** `pricing:read`: the shop price's rule, the waiting flag and the `price_proposal` reason. */
-  pricing: boolean;
   /** `storefront:read`: the shop page keys, the `publish_failed` reason, `publishFailure` and the shop filters. */
   storefront: boolean;
   shop: (serviceId: number) => ShopFacts;
@@ -36,7 +34,6 @@ export async function serviceJoin(): Promise<ServiceJoin> {
     chainFactsReader(),
   ]);
   return {
-    pricing: covers(granted, 'pricing:read'),
     storefront: covers(granted, 'storefront:read'),
     shop,
     chain,
@@ -82,7 +79,6 @@ function attentionOf(
   const supplied = chain.linked || (row.stockDelivery && stockLeft > 0);
   if (row.auto && !supplied) reasons.push('no_supplier');
   if (isBelowFloor(row)) reasons.push('below_floor');
-  if (join.pricing && shop.proposalWaiting) reasons.push('price_proposal');
   if (join.storefront && shop.publishFailure !== null) reasons.push('publish_failed');
   return reasons;
 }

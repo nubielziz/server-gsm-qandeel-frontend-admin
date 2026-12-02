@@ -66,9 +66,9 @@ function groupCells(stores: Stores, service: MockService): PriceGridGroupPrice[]
 }
 
 /**
- * The shop price of a service. The group prices replace writes it as a row of the shop group; the accounts feature owns the groups, so a row
- * of a group the store does not list as a rank is the shop's. A row that only repeats the shop price the storefront mock holds is
- * a box nobody touched, so it does not turn a rule-made price into a typed one.
+ * The shop price of a service: the one staff typed, or none (decision 083; there are no shop price rules, so the source is `manual`). The group
+ * prices replace writes it as a row of the shop group; the accounts feature owns the groups, so a row of a group the store does not list as
+ * a rank is the shop's.
  */
 function retailOf(stores: Stores, service: MockService, shop: ShopFacts) {
   const known = new Set(stores.groups.map((group) => group.id));
@@ -80,10 +80,7 @@ function retailOf(stores: Stores, service: MockService, shop: ShopFacts) {
     stored !== undefined && (shop.retailPrice === null || Number(stored.price) !== Number(shop.retailPrice));
   if (stored && typed) return { price: stored.price, source: 'manual' as const };
   if (shop.retailPrice === null) return { price: null, source: null };
-  return {
-    price: shop.retailPrice,
-    source: shop.retailPriceSource === 'rule' ? ('rule' as const) : ('manual' as const),
-  };
+  return { price: shop.retailPrice, source: 'manual' as const };
 }
 
 /** A service as the grid sends it. */
@@ -108,6 +105,7 @@ function toGridRow(
     baseMargin: marginOver(service, service.price),
     floorPrice: toMoney(floorOf(service)),
     belowFloor: isBelowFloor(service),
+    allowBelowCost: service.allowBelowCost,
     retailPrice: retail.price,
     retailPriceSource: retail.source,
     retailMargin: retail.price === null ? null : marginOver(service, retail.price),

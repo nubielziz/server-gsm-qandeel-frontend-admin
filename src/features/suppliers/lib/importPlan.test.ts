@@ -84,6 +84,10 @@ describe('a long list sent 500 at a time', () => {
       message: '1,200 services imported',
       description: '1,200 new, 3 unchanged',
     });
+    expect(importToast({ created: 1, updated: 0, unchanged: 0 })).toEqual({
+      message: '1 service imported',
+      description: '1 new',
+    });
   });
 
   it('counts the whole list in the summary, with a thousands separator', () => {

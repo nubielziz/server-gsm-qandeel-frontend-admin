@@ -1,10 +1,8 @@
 // The plain rules of the Add-from-supplier form: its two ways in, which suppliers can be chosen, how the page's kind narrows a supplier's
-// groups, the body of the import, why the shop choice is locked and why Add waits. Pure, so the components only show what these return.
-// The server decides what is added, in which group and at what price; nothing here works out a figure.
+// groups, the body of the import and why Add waits. Pure, so the components only show what these return. The server decides what is added,
+// in which group and at what price, and puts the active services it made on the shop by itself (decision 047); nothing here works out a figure.
 import type { Id } from '@/lib/api';
 import type { ServiceType } from '@/lib/serviceTypes';
-import { NO_RULE_REASON, RULE_LOADING_REASON, type ShopRule } from '../../../lib/quickAddFlow';
-import { PUBLISH_SWITCHED_OFF } from '../../../lib/quickAddPublish';
 import { MAX_QUICK_ADD_GROUPS } from '../../../lib/quickAdd';
 import type { ImportBody, ImportServiceStatus, ServiceGroup, Supplier } from '../../../types';
 
@@ -34,10 +32,6 @@ export const WAY_HINT: Readonly<Record<AddWay, string>> = {
   groups: 'Add every service of a group at once, in the background.',
   services: 'Pick services one by one and check their prices first.',
 };
-
-/** What the single-services path does when "Put on the shop" is Yes (one preview of the new services for each batch). */
-export const SINGLES_SHOP_HINT =
-  'After each batch the server prepares a shop preview of the services it added. Nothing goes on the shop until you review the preview and publish it.';
 
 /** Why a supplier cannot be chosen, or `undefined` when it can. A switched off supplier takes no work, so none of its services are added. */
 export function supplierBlock(supplier: Pick<Supplier, 'status'>): string | undefined {
@@ -96,36 +90,6 @@ export function importBody(ids: Id[], choice: ImportChoice): ImportBody {
     ...(choice.status === 'disabled' ? { status: choice.status } : {}),
     ...(choice.categoryId !== null ? { categoryId: choice.categoryId } : {}),
   };
-}
-
-/** What decides the shop choice: the way in, the status the services are added in, the permissions and what is known about the rules. */
-export type ShopLockInput = {
-  way: AddWay;
-  status: ImportServiceStatus;
-  can: (permission: string) => boolean;
-  rule: ShopRule;
-};
-
-/**
- * The reason "Put on the shop" cannot be Yes, or `undefined` when it can. Inactive services come first (a switched off service can never
- * be listed), then the wait for what is still being read (the staff member's permissions and the shop price rules are one question
- * until both are known), then a role that may not start what the way needs (a quick add that publishes needs `storefront:publish`, a shop
- * preview for single services needs `storefront:create`), then no active rule. A rule that cannot be read does not lock: the server checks
- * it when the work starts.
- */
-export function shopLock({ way, status, can, rule }: ShopLockInput): string | undefined {
-  if (status === 'disabled') return PUBLISH_SWITCHED_OFF;
-  if (rule === 'loading') return RULE_LOADING_REASON;
-  const permission = way === 'groups' ? 'storefront:publish' : 'storefront:create';
-  if (!can(permission)) return `You need the ${permission} permission`;
-  if (rule === 'none') return NO_RULE_REASON;
-  return undefined;
-}
-
-/** Whether the shop choice shows Yes: never while locked; otherwise what the person chose, and before that on when a rule is known to be active. */
-export function shopIsOn(lock: string | undefined, rule: ShopRule, choice: boolean | null): boolean {
-  if (lock !== undefined) return false;
-  return choice ?? rule === 'active';
 }
 
 /** What decides whether Add can be pressed. */

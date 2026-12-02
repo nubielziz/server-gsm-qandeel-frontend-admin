@@ -37,7 +37,7 @@ const IMEI = '/products?view=pricing';
 const SERVER = '/products?view=pricing&type=server';
 const ATT = 'AT&T USA Premier Unlock'; // service 5: a typed shop price of 25.99, a fixed VIP price of 15.90
 const ATT_ID = 5;
-const APPLE = 'Apple Warranty & Activation Date'; // service 2: a shop price that follows a rule
+const APPLE = 'Apple Warranty & Activation Date'; // service 2: a typed shop price
 const EE = 'EE UK Unlock'; // service 9, a cost of 6.40
 const XIAOMI = 'Xiaomi Mi Account Clean'; // service 14, switched off
 const SAVE = { name: 'Save prices' };
@@ -128,7 +128,33 @@ describe('the grid', () => {
     expect(box('Standard price', ATT)).toHaveAttribute('placeholder', 'Base');
     expect(row.getByText('$16.93')).toBeInTheDocument();
     expect(row.getByText('+ $3.43')).toBeInTheDocument();
-    expect(rowOf(APPLE).getByText('rule')).toBeInTheDocument();
+    expect(rowOf(APPLE).queryByText('rule')).not.toBeInTheDocument();
+    expect(rowOf(APPLE).getAllByText('typed').length).toBeGreaterThan(0);
+  });
+
+  it('says in the empty shop price box that the shop sells at the cost, and shows no loss while clearance is off', async () => {
+    // Chimera Tool has no shop page and no typed shop price; its cost used is 19.80.
+    await openPricing(SERVER);
+    const chimera = 'Chimera Tool 1 Month';
+    const row = rowOf(chimera);
+    expect(box('Shop price', chimera)).toHaveValue('');
+    expect(row.getByText('Empty: sold at the cost ($19.80)')).toBeInTheDocument();
+    const user = userEvent.setup();
+    await type(user, box('Base price', chimera), '10');
+    expect(row.queryByText(/Loss of/)).not.toBeInTheDocument();
+  });
+
+  it('shows a red loss under a price box that is under the cost while the service allows selling below it', async () => {
+    (await servicesStore()).services.patch(ATT_ID, { allowBelowCost: true });
+    const user = userEvent.setup();
+    await openPricing();
+    const row = rowOf(ATT);
+    await type(user, box('Base price', ATT), '10');
+    expect(await row.findByText('Loss of $3.50 per order')).toBeInTheDocument();
+    await type(user, box('VIP price', ATT), '13.5');
+    expect(row.queryByText('Loss of $0.00 per order')).not.toBeInTheDocument();
+    await type(user, box('VIP price', ATT), '12.5');
+    expect(await row.findByText('Loss of $1.00 per order')).toBeInTheDocument();
   });
 
   it('says when the supplier price moved and when the base price is under its cost, from the server’s own figures', async () => {
@@ -266,7 +292,7 @@ describe('Save prices', () => {
     expect(rowOf(ATT).getByText('+ $13.50')).toBeInTheDocument();
   });
 
-  it('keeps a shop price that follows its rule following: the box nobody touched goes back as the figure the row showed', async () => {
+  it('keeps the shop price nobody touched: the box goes back as the figure the row showed', async () => {
     const user = userEvent.setup();
     await openPricing();
     const requests = recordRequests();
@@ -278,7 +304,7 @@ describe('Save prices', () => {
       prices: expect.arrayContaining([{ groupId: RETAIL, price: '3.9900' }]),
     });
     await waitFor(() => expect(box('VIP price', APPLE)).toHaveValue('0.09'));
-    expect(rowOf(APPLE).getByText('rule')).toBeInTheDocument();
+    expect(rowOf(APPLE).queryByText('rule')).not.toBeInTheDocument();
   });
 
   it('removes the fixed price of a group when its box is emptied: the group is left out of the set', async () => {
@@ -395,11 +421,22 @@ describe('Save prices', () => {
     await openPricing();
     const requests = recordRequests();
     await type(user, box('Base price', EE), 'abc');
-    await type(user, box('Shop price', ATT), '');
     await user.click(screen.getByRole('button', SAVE));
     expect(await screen.findByText('Enter a price greater than zero.')).toBeInTheDocument();
-    expect(screen.getByText('Type a shop price, or put the old one back.')).toBeInTheDocument();
     expect(requests.sent().filter((sent) => sent.method !== 'GET')).toHaveLength(0);
+  });
+
+  it('removes a typed shop price when its box is emptied: the shop row goes out with price null', async () => {
+    const user = userEvent.setup();
+    await openPricing();
+    const requests = recordRequests();
+    await type(user, box('Shop price', ATT), '');
+    await user.click(screen.getByRole('button', SAVE));
+    await waitFor(() => expect(requests.sent().some((sent) => sent.method === 'PUT')).toBe(true));
+    const put = requests.sent().find((sent) => sent.method === 'PUT');
+    expect(
+      (put?.body as { prices: { price: string | null }[] }).prices.some((row) => row.price === null),
+    ).toBe(true);
   });
 });
 

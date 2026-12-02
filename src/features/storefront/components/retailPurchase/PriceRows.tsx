@@ -1,53 +1,45 @@
-// PriceRows: the rows of the shop price form as label-left rows: "Follow the pricing rule" as a Yes | No switch, the typed price with the
-// server's cost (the lowest price) when it is No, and the B2B base price and the supplier cost read-only. Every figure is the server's. The same values and
-// rules as the Storefront price dialog's body (shop/priceForm.ts); only the drawing differs.
-import { useId } from 'react';
-import { useController, type UseFormReturn } from 'react-hook-form';
-import { FormRow, TextField, YesNo, ReadValue } from '@/components/ui';
+// PriceRows: the rows of the shop price form as label-left rows: the typed shop price (empty means the shop sells at the cost), the red
+// loss line while clearance is on and the price is under the cost, and the B2B base price and the supplier cost read-only. Every figure is
+// the server's. The same values and rules as shop/priceForm.ts; only the drawing differs.
+import type { UseFormReturn } from 'react-hook-form';
+import { FormRow, ReadValue, TextField } from '@/components/ui';
 import { money } from '@/lib/format';
+import { lossWords } from '../../lib/money';
 import type { ServiceListing } from '../../types';
-import { priceProblem, ruleHint, type PriceFormValues } from '../shop/priceForm';
+import { emptyPriceWords, priceHint, priceProblem, type PriceFormValues } from '../shop/priceForm';
 
 export interface PriceRowsProps {
   form: UseFormReturn<PriceFormValues>;
   listing: ServiceListing;
+  /** The service's clearance switch: a price under the cost is allowed and its loss is shown. */
+  allowBelowCost: boolean;
 }
 
-/** The choice, the typed price or the price now, and the two read-only figures. */
-export function PriceRows({ form, listing }: PriceRowsProps) {
+/** The typed price with its words, the loss line, and the two read-only figures. */
+export function PriceRows({ form, listing, allowBelowCost }: PriceRowsProps) {
   const {
     register,
-    control,
+    watch,
     formState: { errors },
   } = form;
-  const { field: mode } = useController({ name: 'mode', control });
-  const id = useId();
-  const follows = mode.value === 'rule';
+  const loss = allowBelowCost ? lossWords(watch('retailPrice'), listing.service.cost) : null;
   return (
     <>
-      <FormRow
-        label="Follow the pricing rule"
-        htmlFor={id}
-        hint={follows ? ruleHint(listing) : 'A typed price stays until you change it.'}
-        error={errors.mode?.message}
-      >
-        <YesNo id={id} value={follows} onChange={(next) => mode.onChange(next ? 'rule' : 'type')} />
-      </FormRow>
-      {follows ? (
-        <FormRow label="Shop price now">
-          <ReadValue>{listing.retailPrice ? money(listing.retailPrice) : 'None'}</ReadValue>
+      <TextField
+        label="Shop price (USD)"
+        layout="row"
+        className="mono"
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder={emptyPriceWords(listing.service.cost)}
+        hint={priceHint(listing.floorPrice, allowBelowCost)}
+        error={errors.retailPrice}
+        {...register('retailPrice', { validate: (_value, values) => priceProblem(values) })}
+      />
+      {loss && (
+        <FormRow label={null}>
+          <p className="text-xs text-crit-fg">{loss}</p>
         </FormRow>
-      ) : (
-        <TextField
-          label="Shop price (USD)"
-          layout="row"
-          className="mono"
-          inputMode="decimal"
-          autoComplete="off"
-          hint={`Before VAT. Any amount from the cost, ${money(listing.floorPrice)}, up; a price under the cost is refused. Customers see this price in their own currency with VAT added.`}
-          error={errors.retailPrice}
-          {...register('retailPrice', { validate: (_value, values) => priceProblem(values) })}
-        />
       )}
       <FormRow label="B2B base price">
         <ReadValue>{money(listing.service.basePrice)}</ReadValue>

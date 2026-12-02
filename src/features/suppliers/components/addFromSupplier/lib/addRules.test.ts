@@ -1,8 +1,6 @@
 // Tests for the plain rules of the Add-from-supplier form: which suppliers can be chosen and what the address says about one that cannot, how the
-// page's kind narrows a supplier's groups, which keys the import body carries, when the shop choice is locked and on, and why Add waits.
+// page's kind narrows a supplier's groups, which keys the import body carries and why Add waits.
 import { describe, expect, it } from 'vitest';
-import { NO_RULE_REASON, RULE_LOADING_REASON } from '../../../lib/quickAddFlow';
-import { PUBLISH_SWITCHED_OFF } from '../../../lib/quickAddPublish';
 import type { ServiceGroup, Supplier } from '../../../types';
 import {
   addBlock,
@@ -10,13 +8,10 @@ import {
   kindGroups,
   kindTypeText,
   matchesKind,
-  shopIsOn,
-  shopLock,
   startNotice,
   supplierBlock,
   supplierLabel,
   type AddBlockInput,
-  type ShopLockInput,
 } from './addRules';
 
 const supplier = (id: number, name: string, status: Supplier['status'] = 'active') =>
@@ -106,56 +101,6 @@ describe('the body of the import', () => {
       status: 'disabled',
       categoryId: 12,
     });
-  });
-});
-
-describe('the shop choice', () => {
-  const usable: ShopLockInput = { way: 'groups', status: 'active', can: () => true, rule: 'active' };
-
-  it('is open for active services, a role that may start what the way needs, and a rule that is on', () => {
-    expect(shopLock(usable)).toBeUndefined();
-    expect(shopLock({ ...usable, way: 'services' })).toBeUndefined();
-  });
-
-  it('gives the reason in words: Inactive first, then the permission of the way, then the rules', () => {
-    const nobody = () => false;
-    expect(shopLock({ ...usable, status: 'disabled', can: nobody, rule: 'none' })).toBe(PUBLISH_SWITCHED_OFF);
-    expect(shopLock({ ...usable, can: nobody, rule: 'none' })).toBe(
-      'You need the storefront:publish permission',
-    );
-    expect(shopLock({ ...usable, way: 'services', can: nobody })).toBe(
-      'You need the storefront:create permission',
-    );
-    expect(shopLock({ ...usable, rule: 'none' })).toBe(NO_RULE_REASON);
-    expect(shopLock({ ...usable, rule: 'loading' })).toBe(RULE_LOADING_REASON);
-  });
-
-  it('waits for what is still being read before it names a missing permission', () => {
-    // Until the staff member's permissions are known the rules are "loading" too, and `can` says no to everything.
-    expect(shopLock({ ...usable, can: () => false, rule: 'loading' })).toBe(RULE_LOADING_REASON);
-  });
-
-  it('asks for the permission each way needs and no other', () => {
-    const asked: string[] = [];
-    const can = (permission: string) => {
-      asked.push(permission);
-      return true;
-    };
-    shopLock({ ...usable, can });
-    shopLock({ ...usable, way: 'services', can });
-    expect(asked).toEqual(['storefront:publish', 'storefront:create']);
-  });
-
-  it('does not lock for a rule that cannot be read: the server checks it when the work starts', () => {
-    expect(shopLock({ ...usable, rule: 'unknown' })).toBeUndefined();
-  });
-
-  it('shows Yes by default only when it can be used and a rule is known to be active; a choice wins while it can be used', () => {
-    expect(shopIsOn(undefined, 'active', null)).toBe(true);
-    expect(shopIsOn(undefined, 'unknown', null)).toBe(false);
-    expect(shopIsOn(undefined, 'active', false)).toBe(false);
-    expect(shopIsOn(undefined, 'unknown', true)).toBe(true);
-    expect(shopIsOn(NO_RULE_REASON, 'none', true)).toBe(false);
   });
 });
 

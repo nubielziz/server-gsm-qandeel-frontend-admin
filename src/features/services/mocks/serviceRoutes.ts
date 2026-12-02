@@ -1,15 +1,21 @@
 // Mock of the service routes (`/admin/services` and `/admin/services/:id`): list with the toolbar and Catalog filters, one service with
 // its parts, create, change and delete. The mock plays the server: it works out the floor (the cost) and refuses a price under it, refuses to
 // turn off "Delivered from code stock" while codes are in stock, keeps codes unique, refuses to delete a service that has orders, joins the supplier chain and the shop facts of the other mocks into every row
-// (catalog.ts), and answers 403 for a shop filter the session may not use.
+// (catalog.ts), answers 403 for a shop filter the session may not use and for the clearance switch (`allowBelowCost`) when the session is not an
+// Owner, and puts a service that is switched on on the shop through the storefront mock (decision 083).
 import { http, HttpResponse, type HttpHandler } from 'msw';
+import { autoPublish, setClearance } from '@/features/storefront/mocks';
+import { isOwnerRole } from '@/lib/auth/permissions';
+import { problem } from '@/mocks/problem';
 import { orderStore } from '@/mocks/orders';
+import { sessionPermissions } from './access';
 import { serviceJoin, factsOf, passesListFilters, readListFilters } from './serviceFacts';
 import { defaultFieldsOf } from './defaultFields';
 import { toDetail, toService } from './dto';
 import { bodyOf, conflict, idOf, invalid, listAnswer, notFound, signedIn, textOf } from './http';
 import { storedOrder } from './priceGridRoutes';
-import { belowCostMessage, costOf, isBelowFloor, round } from './pricing';
+import { toMoney } from '@/mocks/seed';
+import { belowCostMessage, costOf, floorOf, isBelowFloor, round } from './pricing';
 import { applyQuantity } from './quantityRule';
 import { servicesStore } from './store';
 import type { MockService } from './types';
@@ -78,7 +84,7 @@ function applyFields(row: MockService, body: Record<string, unknown>, problems: 
       draft.auto = body.executionMode === 'auto';
     else problems.push({ field: 'executionMode', message: 'Use auto or manual.' });
   }
-  for (const key of ['allowCancel', 'allowVerify', 'stockDelivery'] as const) {
+  for (const key of ['allowCancel', 'allowVerify', 'stockDelivery', 'allowBelowCost'] as const) {
     if (!(key in body)) continue;
     if (typeof body[key] === 'boolean') draft[key] = body[key];
     else problems.push({ field: key, message: 'Use true or false.' });
@@ -158,6 +164,7 @@ export const serviceRoutes: HttpHandler[] = [
         verifyWindowH: 0,
         status: 'active',
         auto: true,
+        allowBelowCost: false,
         fields: [],
         groupPrices: [],
       };
@@ -192,6 +199,10 @@ export const serviceRoutes: HttpHandler[] = [
       const row = stores.services.find(String(params.id));
       if (!row) return notFound('service', params.id);
       const body = await bodyOf(request);
+      // The clearance switch is the Owner's alone (the server's `requireOwner`): anyone else is refused before anything else is read.
+      if ('allowBelowCost' in body && !isOwnerRole(await sessionPermissions())) {
+        return problem(403, 'FORBIDDEN', 'Forbidden', 'Only an Owner can allow selling below the cost.');
+      }
       const problems: Problems = [];
       const draft = applyFields(row, body, problems);
       // Codes still in stock would have no service that delivers them: the server asks for them to be voided first.
@@ -230,8 +241,24 @@ export const serviceRoutes: HttpHandler[] = [
       // and saving a base price clears it (the answer to "the cost changed").
       if ('basePrice' in body) draft.costWas = null;
       else if (costOf(draft) > costOf(row)) draft.costWas = row.costWas ?? costOf(row);
+      // Turning the clearance switch off raises every stored price that is under the cost to the cost, in the same step (decision 083, point 3).
+      if (row.allowBelowCost && !draft.allowBelowCost) {
+        const floor = floorOf(draft);
+        if (draft.price < floor) draft.price = floor;
+        draft.groupPrices = draft.groupPrices.map((entry) =>
+          Number(entry.price) < floor ? { ...entry, price: toMoney(floor) } : entry,
+        );
+        for (const [key, price] of stores.clientPrices) {
+          if (key.endsWith(`|${row.id}`) && price < floor) stores.clientPrices.set(key, floor);
+        }
+      }
+      // Read before the patch: it changes the stored row in place.
+      const was = { status: row.status, allowBelowCost: row.allowBelowCost };
       const { id: _id, ...changes } = draft;
       const changed = stores.services.patch(row.id, changes) ?? row;
+      // The shop hears of the switch, and a service switched on goes on the shop by itself (an automatic run of one service).
+      if (draft.allowBelowCost !== was.allowBelowCost) await setClearance(row.id, draft.allowBelowCost);
+      if (was.status !== 'active' && changed.status === 'active') await autoPublish([row.id]);
       return HttpResponse.json(toService(stores, changed, await serviceJoin()));
     }),
   ),

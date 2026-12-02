@@ -1,8 +1,10 @@
 // Mock routes of a supplier's service list and of the work done with it: `GET /admin/suppliers/:id/services` (at most 1000 rows per
 // call), the import preview and the import (at most 500 ids per call, as the real server: a longer request is refused), and
-// `GET` and `PUT /admin/services/:id/supplier-links`. The classification and the suggested price are plain fakes (decision 014).
+// `GET` and `PUT /admin/services/:id/supplier-links`. The classification and the suggested price are plain fakes (decision 014). Like the
+// server (decision 047), an import puts the active services it created on the shop by itself (listings in the storefront mock store).
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import { servicesStore } from '@/features/services/mocks/store';
+import { autoPublish } from '@/features/storefront/mocks';
 import { applyListQuery } from '@/mocks/crud';
 import { invalid, notFound } from '@/mocks/handlers/accessShared';
 import { toMoney } from '@/mocks/seed';
@@ -288,6 +290,7 @@ export const catalogueHandlers: HttpHandler[] = [
           result.created += 1;
         }
       }
+      if (options.status === 'active' && createdServiceIds.length > 0) await autoPublish(createdServiceIds);
       return HttpResponse.json({ ...result, createdServiceIds });
     }),
   ),

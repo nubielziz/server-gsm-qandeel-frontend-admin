@@ -1,6 +1,7 @@
 // Money text for the price form. It only reshapes text: an amount from the API goes into an input, and what was typed goes
-// back as the API's money text. No amount is added, compared or rounded here (the server owns every price).
+// back as the API's money text. The one sum is the clearance warning's loss (`lossWords`), a hint; the server owns every price.
 import type { Money } from '@/lib/api';
+import { money } from '@/lib/format';
 
 const MONEY_TEXT = /^\d+(\.\d{1,4})?$/;
 
@@ -24,4 +25,27 @@ export function toMoneyText(text: string): Money {
 /** Whether two amounts are the same number written two ways (`"3.99"` and `"3.9900"`). */
 export function sameMoney(a: string, b: string): boolean {
   return toMoneyText(a) === toMoneyText(b);
+}
+
+/** An amount of up to four decimals as a whole number of ten-thousandths, or `null` when the text is not one. */
+function tenThousandths(text: string): number | null {
+  const value = text.trim();
+  if (!MONEY_TEXT.test(value)) return null;
+  const [whole, fraction = ''] = value.split('.');
+  const units = Number(whole) * 10_000 + Number(fraction.padEnd(4, '0'));
+  return Number.isSafeInteger(units) ? units : null;
+}
+
+/**
+ * The red line under a price box while "Allow selling below the cost (clearance)" is on: `"Loss of $1.50 per order"` when the typed
+ * `price` is under the `cost`, else `null` (nothing typed, not an amount, or not under the cost). It is a hint about what was typed,
+ * worked out in whole ten-thousandths so no float is involved; the server still decides every price (decision 083, point 3).
+ */
+export function lossWords(price: string, cost: string): string | null {
+  const typed = tenThousandths(price);
+  const used = tenThousandths(cost);
+  if (typed === null || used === null || typed >= used) return null;
+  const loss = used - typed;
+  const text = `${Math.floor(loss / 10_000)}.${String(loss % 10_000).padStart(4, '0')}`;
+  return `Loss of ${money(text, loss < 100 ? 4 : 2)} per order`;
 }

@@ -1,15 +1,13 @@
 // Mock of the listing routes (`/admin/service-listings`, `/:id` and `/:id/image`): list, one listing, create, change (content too)
 // and the picture upload and removal. The mock plays the server: a locked or disabled service cannot be switched on (`setListed`), and a
-// price under the cost is refused (decision 081: no base price plus 10% rule any more).
+// price under the cost is refused unless the service's clearance switch is on (decisions 081 and 083). There is no shop price rule.
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import { filePartOf } from './multipart';
-import { belowCostMessage, floorOf, toListing, toListingDetail } from './dto';
-import { ruleFor } from './pricingDto';
+import { belowCostMessage, floorOf, serviceOf, toListing, toListingDetail } from './dto';
 import { readContent, type FieldProblem } from './listingFields';
 import { bodyOf, conflict, idOf, invalid, listAnswer, notFound, signedIn, slugOf, textOf } from './http';
 import { problem } from '@/mocks/problem';
 import { storefrontStore } from './store';
-import type { MockService, Stores } from './types';
 
 const SEARCH_FIELDS = ['publicTitle', 'slug', 'service.name', 'service.code'];
 
@@ -31,32 +29,6 @@ function pictureUrl(file: { type: string; bytes: Uint8Array }, serviceId: number
   if (typeof URL.createObjectURL === 'function')
     return URL.createObjectURL(new Blob([file.bytes as BlobPart], { type: file.type }));
   return `/store/v1/media/mock-${serviceId}-${Date.now()}.${PICTURE_TYPES.get(file.type) ?? 'png'}`;
-}
-
-/** The refusals of `retailPricing: 'rule'` (and the write when there are none): a body that mixes it with a price, no cost, no rule. */
-function followRule(
-  stores: Stores,
-  service: MockService,
-  lockedReason: string | null,
-  body: Record<string, unknown>,
-): Response | null {
-  const refuse = (message: string) => invalid([{ field: 'retailPricing', message }]);
-  if (body.retailPricing !== 'rule') return refuse('Use "rule".');
-  if ('retailPrice' in body) return refuse('Send either a price or the pricing rule, not both.');
-  if (lockedReason) {
-    return conflict(
-      'LISTING_LOCKED',
-      'Can’t price this service',
-      `${lockedReason}. This service cannot be listed publicly.`,
-    );
-  }
-  if (service.cost <= 0) return refuse('This service has no cost, so a rule cannot price it.');
-  const rule = ruleFor(stores, service.id);
-  const price = stores.pricing.rulePrices.get(service.id);
-  if (!rule || price === undefined) return refuse('No pricing rule covers this service.');
-  stores.retail.set(service.id, Number(price));
-  stores.pricing.sources.set(service.id, { source: 'rule', ruleId: rule.id });
-  return null;
 }
 
 /** The listing routes. */
@@ -141,8 +113,7 @@ export const listingRoutes: HttpHandler[] = [
       const stores = await storefrontStore();
       const row = stores.listings.find(String(params.id));
       if (!row) return notFound('listing', params.id);
-      const service = stores.services.get(row.serviceId);
-      if (!service) return notFound('service', row.serviceId);
+      const service = serviceOf(stores, row.serviceId);
       const body = await bodyOf(request);
       if (Object.keys(body).length === 0)
         return invalid([{ field: 'body', message: 'Send at least one field to change.' }]);
@@ -158,12 +129,10 @@ export const listingRoutes: HttpHandler[] = [
           return conflict('LISTING_EXISTS', 'Listing already exists', message, [{ field: 'slug', message }]);
       }
 
-      // "Follow the pricing rule": the server writes the rule's price now (a fixed figure in the mock) and the price follows from then on.
-      if ('retailPricing' in body) {
-        const refusal = followRule(stores, service, row.lockedReason, body);
-        if (refusal) return refusal;
-      }
-      if ('retailPrice' in body) {
+      // `retailPrice: null` removes the typed shop price: the shop sells at the cost again (decision 083).
+      if ('retailPrice' in body && body.retailPrice === null) {
+        stores.retail.delete(service.id);
+      } else if ('retailPrice' in body) {
         const value = amountOf(body.retailPrice);
         if (value === null || value <= 0)
           return invalid([{ field: 'retailPrice', message: 'Enter a price greater than zero.' }]);
@@ -174,12 +143,10 @@ export const listingRoutes: HttpHandler[] = [
             `${row.lockedReason}. This service cannot be listed publicly.`,
           );
         }
-        if (value < floorOf(service)) {
+        if (value < floorOf(service, stores.clearance.has(service.id))) {
           return invalid([{ field: 'retailPrice', message: belowCostMessage(service) }]);
         }
         stores.retail.set(service.id, Math.round(value * 100) / 100);
-        // A typed price stops the price following a rule.
-        stores.pricing.sources.set(service.id, { source: 'manual', ruleId: null });
       }
       if ('isListed' in body && typeof body.isListed === 'boolean') {
         if (body.isListed && row.lockedReason) {

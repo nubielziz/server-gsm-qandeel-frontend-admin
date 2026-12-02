@@ -1,7 +1,7 @@
 // Quick add's keys, counts and words: how a group is told apart, what the picks add up to, the body that starts a run, and the
-// lines that tell where a run is. Pure, so the dialog only shows what these return. The server decides what is added; the
-// counts here are for the review step.
-import { ago, num } from '@/lib/format';
+// lines that tell what a run did. Pure, so the form only shows what these return. The server decides what is added (and puts the active
+// services it made on the shop by itself, decision 047); the counts here are for the picks.
+import { num } from '@/lib/format';
 import type {
   QuickAddBody,
   QuickAddGroupRef,
@@ -13,10 +13,10 @@ import type {
 /** The most groups one request can name; more than that is `all`. */
 export const MAX_QUICK_ADD_GROUPS = 500;
 
-/** Above this many services the review step asks for a tick box before it adds them. */
+/** Above this many services the form asks for a tick box before it adds them. */
 export const CONFIRM_ABOVE = 500;
 
-/** How often the dialog asks for the run while it is `queued` or `running`. */
+/** How often the form asks for the run while it is `queued` or `running`. */
 export const RUN_POLL_MS = 1500;
 
 /** "1 service", "12 services" (with a thousands separator). */
@@ -96,21 +96,16 @@ export function pickedTotals(
 
 /**
  * The body of the start request. When every group that has something to add is picked, the scope is `all` (no group list, no
- * limit of 500); otherwise it names the picked groups. `serviceStatus` is sent only for "Switched off": on sale is the
- * server's default. `publish` (the tick box "Also put them on the shop") adds `publish: { listed: true }`; the dialog passes
- * it only for services added on sale, since the server refuses it for switched off ones.
+ * limit of 500); otherwise it names the picked groups. `serviceStatus` is sent only for "Inactive": active is the server's
+ * default. No `publish` key is ever sent: the server puts the active services a run made on the shop by itself (decision 047).
  */
 export function quickAddBody(
   groups: readonly ServiceGroup[],
   picked: ReadonlySet<string>,
   serviceStatus: QuickAddServiceStatus,
-  publish = false,
 ): QuickAddBody {
   const chosen = pickedGroups(groups, picked);
-  const extras = {
-    ...(serviceStatus === 'disabled' ? ({ serviceStatus } as const) : {}),
-    ...(publish ? { publish: { listed: true } } : {}),
-  };
+  const extras = serviceStatus === 'disabled' ? ({ serviceStatus } as const) : {};
   if (chosen.length > 0 && chosen.length === pickable(groups).length) return { scope: 'all', ...extras };
   return {
     scope: 'groups',
@@ -129,18 +124,6 @@ export function isLive(run: Pick<QuickAddRun, 'status'>): boolean {
   return run.status === 'queued' || run.status === 'running';
 }
 
-/** How far a run is, 0 to 1, for the progress bar. A run with nothing to do yet is at 0. */
-export function progressRatio(run: Pick<QuickAddRun, 'processed' | 'total' | 'status'>): number {
-  if (run.status === 'succeeded') return 1;
-  if (run.total <= 0) return 0;
-  return Math.min(1, Math.max(0, run.processed / run.total));
-}
-
-/** "12 of 40 services, 10 added": the line under the progress bar. */
-export function progressLine(run: Pick<QuickAddRun, 'processed' | 'total' | 'created'>): string {
-  return `${num(run.processed)} of ${servicesText(run.total)}, ${num(run.created)} added`;
-}
-
 /** The lines of a finished run: what was added, and each count that is not zero. */
 export function resultLines(
   run: Pick<QuickAddRun, 'created' | 'skipped' | 'categoriesCreated' | 'failed'>,
@@ -155,13 +138,4 @@ export function resultLines(
   }
   if (run.failed > 0) lines.push(`${num(run.failed)} could not be added`);
   return lines;
-}
-
-/** The muted line on the first step about the supplier's newest run; nothing while a run is still going. */
-export function lastRunLine(run: QuickAddRun | null, now: number = Date.now()): string | null {
-  if (run === null || isLive(run)) return null;
-  const when = ago(run.finishedAt ?? run.startedAt ?? run.createdAt, now);
-  return run.status === 'succeeded'
-    ? `Last quick add ${when}: ${num(run.created)} added`
-    : `Last quick add ${when} stopped: ${run.error ?? 'it did not finish'}`;
 }

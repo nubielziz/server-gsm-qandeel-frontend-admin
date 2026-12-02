@@ -111,7 +111,7 @@ describe('sidebar', () => {
     expect((await primaryNav()).getAllByRole('link').map(labelOf)).not.toContain('Accounts');
   });
 
-  it.each(['pricing:read', 'inventory:read', 'storefront:read'])(
+  it.each(['pricing:read', 'inventory:read'])(
     'opens Product / Services for a role that holds only %s (one view’s read permission)',
     async (permission) => {
       mockMe({ permissions: ['dashboard:read', permission] });
@@ -119,6 +119,14 @@ describe('sidebar', () => {
       expect((await primaryNav()).getAllByRole('link').map(labelOf)).toContain('Product / Services');
     },
   );
+
+  it('keeps Product / Services from a role that holds only storefront:read: the publish runs are gone, so no view of it is for that role', async () => {
+    mockMe({ permissions: ['dashboard:read', 'storefront:read'] });
+    renderApp('/dashboard');
+    const labels = (await primaryNav()).getAllByRole('link').map(labelOf);
+    expect(labels).not.toContain('Product / Services');
+    expect(labels).toContain('Shop content');
+  });
 
   it('keeps Product / Services from a role that holds none of its views’ read permissions', async () => {
     mockMe({ permissions: ['dashboard:read', 'suppliers:read'] });

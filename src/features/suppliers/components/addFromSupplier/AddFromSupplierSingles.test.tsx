@@ -1,6 +1,7 @@
 // Tests for the Add-from-supplier form, single-services path, run on its own through a test host against the feature's mock API: the Quick Search
-// box and the table of the page's kind, the ticks that stay, the server's preview, the group and status that are sent, the shop preview of each
-// batch, a long list that goes 500 at a time, a run that stops and goes on, and the server's words under the field they are about.
+// box and the table of the page's kind, the ticks that stay, the server's preview, the group and status that are sent, the toast that ends an
+// import (there is no result section and no shop row, decision 047), a long list that goes 500 at a time, a run that stops and goes on, the
+// server's words under the field they are about and the fixed way.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -20,22 +21,12 @@ import {
 } from '../../test/addFromSupplier';
 import { addNotImported, addOffered } from '../../test/bigCatalogue';
 import { recordRequests } from '../../test/requests';
+import { toasts } from '../../test/suppliersPage';
 
 setupMockApi();
 vi.setConfig({ testTimeout: 30_000 });
 beforeEach(() => mockServer.use(...mocks.handlers));
 afterEach(() => vi.restoreAllMocks());
-
-/** Answers the list of active shop price rules with `count` rows: none locks the shop choice, one or more leave it open. */
-const stubRules = (count: number) =>
-  mockServer.use(
-    http.get('*/admin/retail-price-rules', () =>
-      HttpResponse.json(
-        Array.from({ length: count }, (_, index) => ({ id: index + 1 })),
-        { headers: { 'x-total-count': String(count) } },
-      ),
-    ),
-  );
 
 /** Opens the form on the single-services path for a supplier (Nordic GSM unless said) and waits for the first rows of its table. */
 async function openServices(
@@ -287,8 +278,7 @@ describe('the preview', () => {
 });
 
 describe('Add', () => {
-  it('adds the picks with the status chosen, shows the result in place and tells the host the ids', async () => {
-    stubRules(0);
+  it('adds the picks with the status chosen, says so in a toast and tells the host the ids', async () => {
     const requests = recordRequests();
     const user = userEvent.setup();
     const table = await openServices(user);
@@ -296,8 +286,7 @@ describe('Add', () => {
     await tick(user, table, 'Telstra Australia Unlock');
     await user.click(screen.getByRole('switch', { name: 'Status' }));
     await user.click(addButton());
-    const result = within(await screen.findByRole('region', { name: 'Result' }));
-    expect(await result.findByText('2 services added')).toBeInTheDocument();
+    expect(await toasts().findByText('2 services imported')).toBeInTheDocument();
     const [sent] = importPosts(requests, '/import');
     expect(sent.body).toEqual({
       supplierServiceIds: [expect.any(Number), expect.any(Number)],
@@ -308,15 +297,14 @@ describe('Add', () => {
     );
     // What was added leaves the picks, so a second press cannot send it again.
     expect(addButton()).toHaveAttribute('title', 'Pick at least one service.');
-    expect(result.getByRole('link', { name: 'See them in All' })).toHaveAttribute(
-      'href',
-      '/products?view=all&type=imei',
-    );
+    // No Result section, no counts and no link to All are drawn in the form.
+    expect(screen.queryByRole('region', { name: 'Result' })).not.toBeInTheDocument();
+    expect(screen.queryByText('2 services added')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'See them in All' })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('sends only the new and changed services of a current preview', async () => {
-    stubRules(0);
     const requests = recordRequests();
     const user = userEvent.setup();
     const table = await openServices(user);
@@ -325,7 +313,7 @@ describe('Add', () => {
     await user.click(screen.getByRole('button', { name: 'Preview' }));
     expect(await screen.findByText('1 new, 1 already match.')).toBeInTheDocument();
     await user.click(addButton());
-    expect(await screen.findByText('1 service added')).toBeInTheDocument();
+    expect(await toasts().findByText('1 service imported')).toBeInTheDocument();
     expect(
       importPosts(requests, '/import')
         .map(idsOf)
@@ -333,75 +321,24 @@ describe('Add', () => {
     ).toEqual([1]);
   });
 
-  it('locks the shop choice for Inactive services, with the reason', async () => {
-    stubRules(1);
-    const user = userEvent.setup();
-    await openServices(user);
-    await user.click(screen.getByRole('switch', { name: 'Status' }));
-    const shop = screen.getByRole('switch', { name: 'Put on the shop' });
-    expect(shop).toBeDisabled();
-    expect(shop).toHaveAttribute('title', 'Services added switched off cannot go on the shop.');
-  });
-
-  it('asks for a shop preview of each batch when the choice is Yes, and links to it', async () => {
-    stubRules(1);
-    const sent: { body?: unknown } = {};
-    mockServer.use(
-      http.post('*/admin/publish-runs', async ({ request }) => {
-        sent.body = await request.json();
-        return HttpResponse.json({ id: 77 }, { status: 201 });
-      }),
-    );
+  it('has no Put on the shop row and no shop preview: nothing but the import is asked of the server', async () => {
+    const requests = recordRequests();
     const user = userEvent.setup();
     const table = await openServices(user);
-    await waitFor(() =>
-      expect(screen.getByRole('switch', { name: 'Put on the shop' })).toHaveAttribute('aria-checked', 'true'),
-    );
+    expect(screen.queryByText('Put on the shop')).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Put on the shop' })).not.toBeInTheDocument();
     await tick(user, table, 'Sprint USA Premium Unlock');
     await tick(user, table, 'Telstra Australia Unlock');
     await user.click(addButton());
-    expect(await screen.findByText('A shop preview is ready for 2 services.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Review and publish' })).toHaveAttribute(
-      'href',
-      '/products?view=publish&run=77',
+    await toasts().findByText('2 services imported');
+    expect(screen.queryByText(/shop preview/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Review and publish' })).not.toBeInTheDocument();
+    expect(requests.sent().filter((request) => request.url.pathname.endsWith('/admin/publish-runs'))).toEqual(
+      [],
     );
-    expect(sent.body).toEqual({
-      scope: { kind: 'services', serviceIds: [expect.any(Number), expect.any(Number)] },
-    });
-    expect(screen.getByText(/Nothing is on the shop yet/)).toBeInTheDocument();
-  });
-
-  it('keeps the import when its shop preview is refused, and asks again on Try again', async () => {
-    stubRules(1);
-    let calls = 0;
-    mockServer.use(
-      http.post('*/admin/publish-runs', () => {
-        calls += 1;
-        return calls === 1
-          ? problem(422, 'VALIDATION_FAILED', 'Check the form', 'No service of the scope can be published.')
-          : HttpResponse.json({ id: 78 }, { status: 201 });
-      }),
-    );
-    const user = userEvent.setup();
-    const table = await openServices(user);
-    await waitFor(() =>
-      expect(screen.getByRole('switch', { name: 'Put on the shop' })).toHaveAttribute('aria-checked', 'true'),
-    );
-    await tick(user, table, 'Sprint USA Premium Unlock');
-    await tick(user, table, 'Telstra Australia Unlock');
-    await user.click(addButton());
-    expect(await screen.findByText('2 services added')).toBeInTheDocument();
     expect(
-      await screen.findByText(
-        'The shop preview for 2 services could not be started. No service of the scope can be published.',
-      ),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('A shop preview is ready for 2 services.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Review and publish' })).toHaveAttribute(
-      'href',
-      '/products?view=publish&run=78',
-    );
+      requests.sent().filter((request) => request.url.pathname.endsWith('/admin/retail-price-rules')),
+    ).toEqual([]);
   });
 
   it('is locked for a role without catalog:create', async () => {
@@ -415,7 +352,6 @@ describe('Add', () => {
 
 describe('a long list', () => {
   it('picks every service not in the console yet on every page and adds them 500 at a time', async () => {
-    stubRules(0);
     await addNotImported(1, 600);
     const requests = recordRequests();
     const user = userEvent.setup();
@@ -429,7 +365,7 @@ describe('a long list', () => {
     expect(await screen.findByText('603 picked')).toBeInTheDocument();
     expect(screen.getByText(/More than 500 picked/)).toBeInTheDocument();
     await user.click(addButton());
-    expect(await screen.findByText('603 services added')).toBeInTheDocument();
+    expect(await toasts().findByText('603 services imported', {}, { timeout: 15_000 })).toBeInTheDocument();
     expect(
       importPosts(requests, '/import')
         .map(idsOf)
@@ -438,7 +374,6 @@ describe('a long list', () => {
   });
 
   it('stops with the server’s words after a batch fails, keeps what was added, fixes the choices and goes on from there', async () => {
-    stubRules(0);
     await addNotImported(1, 600);
     let calls = 0;
     const sent: number[][] = [];
@@ -463,11 +398,14 @@ describe('a long list', () => {
         '500 of 603 services were added before it stopped. The server is busy. Try again in a moment.',
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText('500 services added')).toBeInTheDocument();
+    // Only a short error line stays, and the button says Continue; no result section counts what went through.
+    expect(screen.queryByRole('region', { name: 'Result' })).not.toBeInTheDocument();
+    expect(screen.queryByText('500 services added')).not.toBeInTheDocument();
     expect(addButton()).toHaveTextContent('Continue adding (103 left)');
     expect(screen.getByRole('switch', { name: 'Status' })).toBeDisabled();
     await user.click(addButton());
-    expect(await screen.findByText('603 services added')).toBeInTheDocument();
+    expect(await toasts().findByText('603 services imported')).toBeInTheDocument();
+    expect(screen.queryByText(/before it stopped/)).not.toBeInTheDocument();
     expect(sent.map((ids) => ids.length)).toEqual([500, 103, 103]);
     // The host is told for what the first answer added, and again for the rest.
     await waitFor(() => expect(screen.getByTestId('told')).toHaveTextContent(/^Told 2 time\(s\):/));
@@ -476,7 +414,6 @@ describe('a long list', () => {
 
 describe('a supplier that spells the kind two ways', () => {
   it('counts, ticks and adds only the services of the page’s kind with Check All', async () => {
-    stubRules(0);
     // The IMEI groups are spelled `imei` and `IMEI`, so the server cannot narrow the list to the kind: Check All reads every kind.
     const ids = await addOffered(1, [
       { name: 'Mixed IMEI One', group: 'Mixed IMEI', type: 'IMEI' },
@@ -498,7 +435,7 @@ describe('a supplier that spells the kind two ways', () => {
     await user.click(screen.getByRole('button', { name: 'Check All' }));
     expect(await screen.findByText('5 picked')).toBeInTheDocument();
     await user.click(addButton());
-    expect(await screen.findByText('5 services added')).toBeInTheDocument();
+    expect(await toasts().findByText('5 services imported')).toBeInTheDocument();
     const sent = importPosts(requests, '/import').flatMap(idsOf);
     expect(sent).toHaveLength(5);
     for (const id of ofOtherKinds) expect(sent).not.toContain(id);
@@ -506,8 +443,7 @@ describe('a supplier that spells the kind two ways', () => {
 });
 
 describe('the view frame', () => {
-  it('draws the host’s header inside the form, above the rows, and the result above the pinned bar', async () => {
-    stubRules(0);
+  it('draws the host’s header inside the form, above the rows, and a failure above the pinned bar', async () => {
     const user = userEvent.setup();
     await openForm({ header: <h2>Probe heading</h2> });
     await chooseSupplier(user, 'Nordic GSM');
@@ -518,11 +454,19 @@ describe('the view frame', () => {
     const heading = screen.getByRole('heading', { name: 'Probe heading' });
     expect(heading.closest('form')).toBe(addButton().closest('form'));
     expect(comesAfter(heading, screen.getByRole('combobox', { name: 'Supplier' }))).toBe(true);
+    // The failure of an import is the one thing the form still writes under its rows.
+    mockServer.use(
+      http.post('*/admin/suppliers/:id/import', () =>
+        problem(503, 'UPSTREAM_ERROR', 'Busy', 'The server is busy. Try again in a moment.'),
+      ),
+    );
     await tick(user, table, 'Sprint USA Premium Unlock');
     await user.click(addButton());
-    const result = await screen.findByRole('region', { name: 'Result' });
-    expect(result.closest('form')).toBe(addButton().closest('form'));
-    expect(comesAfter(result, addButton())).toBe(true);
+    const failure = await screen.findByRole('alert');
+    expect(failure).toHaveTextContent('The server is busy. Try again in a moment.');
+    expect(failure.closest('form')).toBe(addButton().closest('form'));
+    expect(comesAfter(failure, addButton())).toBe(true);
+    expect(comesAfter(screen.getByRole('table', { name: 'Supplier services' }), failure)).toBe(true);
   });
 });
 
@@ -541,5 +485,16 @@ describe('the group menu', () => {
       .find((request) => request.url.pathname.endsWith('/admin/service-categories'));
     expect(read?.url.searchParams.get('_start')).toBe('0');
     expect(read?.url.searchParams.get('_end')).toBe('1000');
+  });
+});
+
+describe('a fixed way', () => {
+  it('draws no Add switch and goes straight to the services of the supplier it was given', async () => {
+    await openForm({ way: 'services', initial: { supplierId: 1 } });
+    expect(
+      await screen.findByRole('table', { name: 'Supplier services' }, { timeout: 10_000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Add' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Supplier groups' })).not.toBeInTheDocument();
   });
 });

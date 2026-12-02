@@ -1,6 +1,7 @@
 // Quick add's hooks: the supplier's service groups (with its newest run), the start, and the run followed while it goes on in the
-// background. A finished run makes the reads it changed stale and raises one toast. The dialog shows a failed start itself, so
-// the start hook toasts no error.
+// background. A start raises one toast ("Adding 15 services in the background") and a run that ended raises another ("15 services added", or
+// the server's words when it failed) and makes the reads it changed stale (decision 047: toasts replace the progress section). The form
+// shows a refused start itself, so the start hook toasts no error.
 import { useInvalidate } from '@refinedev/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
@@ -8,7 +9,7 @@ import { toast } from '@/components/ui';
 import type { Id } from '@/lib/api';
 import { SERVICE_ROWS_KEY, useApiMutation, useApiQuery } from '@/lib/query';
 import { getQuickAddRun, listServiceGroups, startQuickAdd } from '../api';
-import { isLive, RUN_POLL_MS, servicesText } from '../lib/quickAdd';
+import { isLive, resultLines, RUN_POLL_MS, servicesText } from '../lib/quickAdd';
 import type { QuickAddBody, QuickAddRun } from '../types';
 import {
   staleSupplier,
@@ -32,10 +33,16 @@ export function useServiceGroups(supplierId: Id | undefined, enabled = true) {
   });
 }
 
-/** Starts a quick add. The answer is the queued run; the work goes on in the background. */
+/**
+ * Starts a quick add. The answer is the queued run; the work goes on in the background, and a toast says how many services it will add
+ * (the server's own count, `run.total`).
+ */
 export function useStartQuickAdd(supplierId: Id) {
   return useApiMutation({
     mutationFn: (body: QuickAddBody) => startQuickAdd(supplierId, body),
+    onSuccess: (run) => {
+      toast({ kind: 'info', title: `Adding ${servicesText(run.total)} in the background` });
+    },
     errorNotification: NO_ERROR_TOAST,
   });
 }
@@ -44,13 +51,14 @@ export function useStartQuickAdd(supplierId: Id) {
  * Follows a run: reads it again every 1.5 seconds while it is `queued` or `running`, and not once it has finished. `tracked` is
  * the run as it is known now (the start's answer, or the newest run of the groups listing) and is shown until the first read
  * arrives. When a run that was live finishes here, the supplier's lists, the services lists, the groups and the dashboard figures
- * are made stale, and a finished run toasts how many services it added.
+ * are made stale, and one toast says how it ended: how many services it added, or the server's words when it failed. The watch lasts
+ * as long as the form is on screen: a run that ends after the person left the page raises no toast.
  */
 export function useQuickAddRun(supplier: { id: Id; name: string }, tracked: QuickAddRun | null) {
   const runId = tracked?.id ?? null;
   const invalidate = useInvalidate();
   const queryClient = useQueryClient();
-  // The runs seen live by this dialog: only those that finish while it watches raise the refresh and the toast.
+  // The runs seen live by this form: only those that finish while it watches raise the refresh and the toast.
   const seenLive = useRef(new Set<Id>());
 
   const query = useApiQuery({
@@ -80,7 +88,16 @@ export function useQuickAddRun(supplier: { id: Id; name: string }, tracked: Quic
       ),
     ]);
     if (run.status === 'succeeded') {
-      toast({ kind: 'success', title: `${servicesText(run.created)} added from ${supplier.name}` });
+      const [headline, ...rest] = resultLines(run);
+      toast({ kind: 'success', title: headline, body: [`From ${supplier.name}`, ...rest].join('. ') });
+    } else if (run.status === 'failed') {
+      // A stalled run reads as failed with a hint of its own in `error`; some of its services may have been made before it stopped.
+      toast({
+        kind: 'error',
+        title: run.error ?? 'The quick add stopped before it finished.',
+        body: run.created > 0 ? `${servicesText(run.created)} added before it stopped.` : undefined,
+        ttl: 12_000,
+      });
     }
   }, [run, supplier.id, supplier.name, invalidate, queryClient]);
 

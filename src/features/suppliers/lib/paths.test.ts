@@ -1,4 +1,4 @@
-// Tests for the addresses of the Suppliers page (decision 046): the deep link, the view links and what the address is read as.
+// Tests for the addresses of the Suppliers page (decisions 046 and 047): the deep link, the view links and what the address is read as.
 import { describe, expect, it } from 'vitest';
 import { isSuppliersView, parseKindParam, parseSupplierParam, supplierPath, suppliersPath } from './paths';
 
@@ -13,6 +13,9 @@ describe('supplierPath and suppliersPath', () => {
     expect(suppliersPath({ kind: 'server', view: 'services', supplier: 2 })).toBe(
       '/suppliers?supplier=2&view=services&kind=server',
     );
+    expect(suppliersPath({ kind: 'file', view: 'groups', supplier: 3 })).toBe(
+      '/suppliers?supplier=3&view=groups&kind=file',
+    );
   });
 });
 
@@ -24,8 +27,9 @@ describe('reading the address', () => {
     expect(parseSupplierParam(new URLSearchParams(''))).toBeNull();
   });
 
-  it('knows the four views', () => {
-    for (const view of ['add', 'health', 'connection', 'services']) expect(isSuppliersView(view)).toBe(true);
+  it('knows the five views', () => {
+    for (const view of ['add', 'health', 'connection', 'services', 'groups'])
+      expect(isSuppliersView(view)).toBe(true);
     expect(isSuppliersView('log')).toBe(false);
     expect(isSuppliersView(null)).toBe(false);
   });

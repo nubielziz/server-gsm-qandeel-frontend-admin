@@ -285,23 +285,18 @@ const CATALOG_SETTINGS: Case[] = [
     '?view=settings&tab=rules',
     '/products?view=rules&tab=merchant',
   ],
+  // The shop price rules are gone (decision 047): their addresses open the merchant price rules, and carry nothing of the old tab.
   [
-    'the Shop price rules tab (the address in the mail about shop price changes)',
+    'the Shop price rules tab (the address the old mail about shop price changes had) is the merchant price rules',
     '/catalog',
     '?view=settings&tab=shop-prices',
-    '/products?view=rules&tab=shop',
+    '/products?view=rules&tab=merchant',
   ],
   [
-    'the Shop price rules tab with every price change',
-    '/catalog',
-    '?view=settings&tab=shop-prices&show=all',
-    '/products?view=rules&tab=shop&show=all',
-  ],
-  [
-    'the Shop price rules tab with its page and sort',
+    'the Shop price rules tab with every price change drops what only that tab read',
     '/catalog',
     '?view=settings&tab=shop-prices&show=all&page=2&sort=id&dir=desc',
-    '/products?view=rules&tab=shop&show=all&page=2&sort=id&dir=desc',
+    '/products?view=rules&tab=merchant',
   ],
   ['the Price resolver tab', '/catalog', '?view=settings&tab=resolver', '/products?view=rules&tab=check'],
   [
@@ -331,39 +326,39 @@ const CATALOG_SETTINGS: Case[] = [
   ],
 ];
 
+// The Shop Publish view and its runs are gone (decision 047): every old address of them is the list of services, with nothing of the run.
 const CATALOG_PUBLISH: Case[] = [
-  ['the publish view', '/catalog', '?view=publish', '/products?view=publish'],
-  ['one publish run', '/catalog', '?view=publish&run=7', '/products?view=publish&run=7'],
+  ['the publish view is the list', '/catalog', '?view=publish', '/products?view=all'],
+  ['one publish run is the list', '/catalog', '?view=publish&run=7', '/products?view=all'],
   [
-    'a publish run with its table state',
+    'a publish run with its table state is the list',
     '/catalog',
     '?view=publish&run=7&page=2&result=refused&state=ready',
-    '/products?view=publish&run=7&page=2&result=refused&state=ready',
+    '/products?view=all',
   ],
-  ['the earlier runs, paged', '/catalog', '?view=publish&page=2', '/products?view=publish&page=2'],
+  ['the earlier runs, paged, are the list', '/catalog', '?view=publish&page=2', '/products?view=all'],
 ];
 
 const STOREFRONT_MOVED: Case[] = [
-  ['the Publish tab', '/storefront', '?tab=publish', '/products?view=publish'],
-  ['one publish run', '/storefront', '?tab=publish&run=7', '/products?view=publish&run=7'],
+  ['the Publish tab is the list', '/storefront', '?tab=publish', '/products?view=all'],
+  ['one publish run is the list', '/storefront', '?tab=publish&run=7', '/products?view=all'],
   [
-    'a publish run with its table state',
+    'a publish run with its table state is the list',
     '/storefront',
     '?tab=publish&run=7&page=2&result=refused&state=ready',
-    '/products?view=publish&run=7&page=2&result=refused&state=ready',
+    '/products?view=all',
   ],
-  ['the Retail pricing tab', '/storefront', '?tab=pricing', '/products?view=rules&tab=shop'],
   [
-    'the Retail pricing tab with every price change',
+    'the Retail pricing tab is the merchant price rules',
     '/storefront',
-    '?tab=pricing&show=all',
-    '/products?view=rules&tab=shop&show=all',
+    '?tab=pricing',
+    '/products?view=rules&tab=merchant',
   ],
   [
-    'the Retail pricing tab with its page and sort',
+    'the Retail pricing tab with every price change carries nothing of it',
     '/storefront',
     '?tab=pricing&show=all&page=2&sort=id&dir=desc',
-    '/products?view=rules&tab=shop&show=all&page=2&sort=id&dir=desc',
+    '/products?view=rules&tab=merchant',
   ],
   ['the Services on sale tab is the list', '/storefront', '?tab=listings', '/products?view=all'],
   [
@@ -387,7 +382,7 @@ const STOREFRONT_MOVED: Case[] = [
   ['the default tab: a page', '/storefront', '?page=2', '/products?view=all&page=2'],
   ['the default tab: a sort', '/storefront', '?sort=title&dir=asc', '/products?view=all'],
   ['an empty tab is no tab', '/storefront', '?tab=&q=unlock', '/products?view=all&q=unlock'],
-  ['a trailing slash', '/storefront/', '?tab=publish&run=7', '/products?view=publish&run=7'],
+  ['a trailing slash', '/storefront/', '?tab=publish&run=7', '/products?view=all'],
 ];
 
 const STOREFRONT_STAYS: Case[] = [
@@ -934,10 +929,10 @@ describe('legacyTarget', () => {
       ],
       [
         legacyTarget('/catalog', '?view=settings&tab=shop-prices&show=all'),
-        productsPath({ view: 'rules', tab: 'shop', show: 'all' }),
+        productsPath({ view: 'rules', tab: 'merchant' }),
       ],
       [legacyTarget('/catalog', '?view=settings&tab=inventory'), productsPath({ view: 'inventory' })],
-      [legacyTarget('/storefront', '?tab=publish&run=7'), productsPath({ view: 'publish', run: 7 })],
+      [legacyTarget('/storefront', '?tab=publish&run=7'), productsPath({ view: 'all' })],
       [legacyTarget('/storefront', '?tab=listings&q=x'), productsPath({ view: 'all', q: 'x' })],
     ];
     for (const [target, built] of pairs) expect(sorted(target)).toBe(sorted(built));

@@ -1,6 +1,6 @@
-// Everything the Add-from-supplier form shows and does: the supplier and the way in, the choices (group, status, shop) and the two paths. It
-// reads the connected suppliers, the chosen supplier's groups, the groups of ours with the page's kind and whether a shop price rule is
-// active, and works out why Add waits. The components only draw what this returns.
+// Everything the Add-from-supplier form shows and does: the supplier and the way in, the choices (group, status) and the two paths. It
+// reads the connected suppliers, the chosen supplier's groups and the groups of ours with the page's kind, and works out why Add waits.
+// The components only draw what this returns. The shop is not a choice here: the server puts the active services on it (decision 047).
 import { useState } from 'react';
 import type { Id } from '@/lib/api';
 import type { ServiceType } from '@/lib/serviceTypes';
@@ -14,8 +14,6 @@ import {
   CATALOG_READ,
   kindGroups,
   kindTypeText,
-  shopIsOn,
-  shopLock,
   startNotice,
   supplierBlock,
   SUPPLIERS_READ,
@@ -25,17 +23,21 @@ import {
 } from '../lib/addRules';
 import { useGroupsAdd } from './useGroupsAdd';
 import { useKindCategories } from './useKindCategories';
-import { useShopRule } from './useShopRule';
 import { useSinglesAdd } from './useSinglesAdd';
 
 /** What the form takes: the page's kind, where the address says to start, and who to tell when services were added. */
 export type AddFromSupplierArgs = {
   type: ServiceType;
   initial?: AddInitial;
-  onDone: (createdIds: Id[]) => void;
+  /** Told once for each answer that added services; the form works without being told. */
+  onDone?: (createdIds: Id[]) => void;
   /** The supplier of `initial` cannot be changed (the Suppliers page chooses it). */
   fixedSupplier?: boolean;
+  /** The way in is fixed and the form draws no Add switch (the Suppliers page's +Add Services and +Add Group views, decision 047). */
+  way?: AddWay;
 };
+
+const ignoreDone: (createdIds: Id[]) => void = () => undefined;
 
 /** What the form components receive. */
 export type AddState = ReturnType<typeof useAddFromSupplier>;
@@ -43,18 +45,23 @@ export type AddState = ReturnType<typeof useAddFromSupplier>;
 /**
  * The state of the form for one kind of service (the form is mounted again when the kind changes, so a pick never crosses kinds).
  * Choosing another supplier forgets the picks and the result of the first. `locked` is true while an import that stopped part-way waits to be
- * continued: its status, group and shop choice stay as they were.
+ * continued: its status and group stay as they were.
  */
-export function useAddFromSupplier({ type, initial, onDone, fixedSupplier = false }: AddFromSupplierArgs) {
+export function useAddFromSupplier({
+  type,
+  initial,
+  onDone = ignoreDone,
+  fixedSupplier = false,
+  way: fixedWay,
+}: AddFromSupplierArgs) {
   const grants = useSupplierGrants();
   const suppliersLock = grants.needs(SUPPLIERS_READ);
   const suppliers = useSuppliers({ enabled: grants.ready && !suppliersLock.disabled });
   const [supplierId, setSupplierId] = useState<Id | null>(initial?.supplierId ?? null);
-  const [way, setWay] = useState<AddWay>(initial?.from ?? 'groups');
+  const [chosenWay, setWay] = useState<AddWay>(initial?.from ?? 'groups');
+  const way = fixedWay ?? chosenWay;
   const [status, setStatus] = useState<ImportServiceStatus>('active');
   const [categoryId, setCategoryId] = useState<Id | null>(null);
-  // null until the person touches "Put on the shop": then its default (Yes with an active rule) applies.
-  const [shopChoice, setShopChoice] = useState<boolean | null>(null);
 
   const named = suppliers.suppliers.find((candidate) => candidate.id === supplierId);
   const supplier = named && supplierBlock(named) === undefined ? named : undefined;
@@ -70,18 +77,14 @@ export function useAddFromSupplier({ type, initial, onDone, fixedSupplier = fals
   const categoriesLock = grants.needs(CATALOG_READ);
   const categories = useKindCategories(type, grants.ready && way === 'services' && !categoriesLock.disabled);
 
-  const rule = useShopRule(grants.ready, grants.can('pricing:read'));
   const choice: ImportChoice = { status, categoryId };
-  const lock = shopLock({ way, status, can: grants.can, rule });
-  const shop = shopIsOn(lock, rule, shopChoice);
 
-  const groups = useGroupsAdd({ supplier, groups: groupsQuery, type, status, shop, onDone });
+  const groups = useGroupsAdd({ supplier, groups: groupsQuery, type, status, onDone });
   const singles = useSinglesAdd({
     supplier: way === 'services' && kindList.length > 0 ? supplier : undefined,
     kindType: kindTypeText(everyGroup, type),
     kind: type,
     choice,
-    shop,
     onDone,
   });
   const locked = way === 'services' && singles.resuming;
@@ -109,6 +112,8 @@ export function useAddFromSupplier({ type, initial, onDone, fixedSupplier = fals
     supplier,
     notice,
     way,
+    /** The way in cannot be changed: the form draws no Add switch. */
+    wayFixed: fixedWay !== undefined,
     setWay,
     status,
     setStatus,
@@ -118,8 +123,6 @@ export function useAddFromSupplier({ type, initial, onDone, fixedSupplier = fals
     categoriesLock,
     groupsQuery,
     kindList,
-    /** "Put on the shop": what it shows, whether it is Yes, why it is locked, and the change. */
-    shop: { on: shop, lock, rule, setChoice: setShopChoice },
     groups,
     singles,
     locked,

@@ -35,18 +35,6 @@ export function runwayText(days: number | null): string {
   return `${span} at the 7-day rate`;
 }
 
-/** "5m", "45m", "2h 5m", "3d 4h": a duration given in minutes, as the services table shows the SLA (the demo's `ageText`). */
-export function minutesText(minutes: number): string {
-  const nbsp = '\u00a0';
-  const m = Math.max(0, Math.round(minutes));
-  if (m < 1) return '<1m';
-  if (m < 60) return `${m}m`;
-  const hours = Math.floor(m / 60);
-  if (hours < 24) return `${hours}h${m % 60 ? `${nbsp}${m % 60}m` : ''}`;
-  const days = Math.floor(hours / 24);
-  return `${days}d${hours % 24 ? `${nbsp}${hours % 24}h` : ''}`;
-}
-
 /** Axis and tooltip text of the success chart: whole percents. */
 export const percentLabel = (value: number): string => `${Math.round(value)}%`;
 

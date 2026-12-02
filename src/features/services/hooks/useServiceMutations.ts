@@ -61,6 +61,30 @@ export function useUpdatePrice() {
   });
 }
 
+/**
+ * The clearance switch of a service ("Allow selling below the cost"): only an Owner can change it. Turning it off makes the server raise
+ * every price under the cost to the cost, so the toast says so. The form that called it shows a refusal.
+ */
+export function useSetClearance() {
+  return useApiMutation({
+    mutationFn: ({ service, on }: { service: Service; on: boolean }) =>
+      updateService(service.id, { allowBelowCost: on }),
+    invalidates: (_result, { service }) => staleServices(service.id),
+    invalidateKeys: SERVICE_STALE_KEYS,
+    onSuccess: (_result, { service, on }) => {
+      toast({
+        kind: 'success',
+        title: on ? 'Selling below the cost allowed' : 'Selling below the cost stopped',
+        body: on
+          ? `${service.name} can be sold under its cost. Orders at such a price lose money.`
+          : `Every price of ${service.name} that was under its cost is now the cost.`,
+        ttl: 3200,
+      });
+    },
+    errorNotification: NO_ERROR_TOAST,
+  });
+}
+
 /** Saves the name, code, category, type or SLA of a service. The dialog shows a refusal. */
 export function useUpdateService() {
   return useApiMutation({

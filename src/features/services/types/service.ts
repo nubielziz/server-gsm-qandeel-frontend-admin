@@ -17,11 +17,11 @@ export type ExecutionMode = 'auto' | 'manual';
 
 /**
  * Why a live service needs a person, in the order the server lists them. `no_supplier`: an automatic service with no active
- * supplier link. `below_floor`: the base price is under the cost. `price_proposal`: a shop price change waits to be applied or
- * kept. `publish_failed`: the latest publish attempt for the service was refused and it has no shop page at all. The server
- * sends `price_proposal` only with `pricing:read` and `publish_failed` only with `storefront:read`.
+ * supplier link. `below_floor`: the base price is under the cost. `publish_failed`: the latest automatic publish attempt for the
+ * service did not put it on the shop and it has no shop page at all. The server sends `publish_failed` only with `storefront:read`.
+ * (`price_proposal` went with the shop price rules, decision 083.)
  */
-export const ATTENTION_REASONS = ['no_supplier', 'below_floor', 'price_proposal', 'publish_failed'] as const;
+export const ATTENTION_REASONS = ['no_supplier', 'below_floor', 'publish_failed'] as const;
 export type AttentionReason = (typeof ATTENTION_REASONS)[number];
 
 /**
@@ -36,21 +36,19 @@ export const SHOP_BLOCK_REASONS = [
 ] as const;
 export type ShopBlockReason = (typeof SHOP_BLOCK_REASONS)[number];
 
-/** The pricing rule that wrote a shop price, with the server's words for it ("Every service +25%"). */
-export type RetailPriceRuleRef = { id: Id; label: string };
-
 /**
- * The latest refused publish attempt of a service that has no shop page: the run, why the row was refused (one of the publish
- * result reasons, sent as text), the server's detail when it has one, and when. It clears by itself once the service gets a shop
- * page, is switched off, or a later attempt ends another way.
+ * The latest automatic publish attempt that did not put a service on the shop, for a service that still has no shop page: the run it
+ * came from (not shown: there is no run screen), why (the blocking reason or the first flag that needs a person, sent as text), the
+ * server's detail when it has one, and when. It clears by itself once the service gets a shop page or is switched off.
  */
 export type PublishFailure = { runId: Id; reason: string; detail: string | null; at: IsoDateTime };
 
 /**
  * One service, as `GET /admin/services` sends it (assumed contract). The price figures are worked out by the server:
- * `floorPrice` is the lowest price there is: the effective cost (0.0001 for a service with no cost), `minProfit` is always
- * `'0.0000'` (decision 081), `marginPct` the margin of the base price over the cost and
- * `belowFloor` says the base price is under the cost. The console never computes them. `code`, `slaMinutes` and
+ * `floorPrice` is the lowest price there is: the effective cost (0.0001 for a service with no cost, and 0.0001 whatever the cost
+ * while `allowBelowCost` is on), `minProfit` is always `'0.0000'` (decision 081), `marginPct` the margin of the base price over the
+ * cost and `belowFloor` says the base price is under the cost (never while `allowBelowCost` is on). `allowBelowCost` is the clearance
+ * switch (decision 083, point 3): only an Owner can change it. The console computes none of the figures. `code`, `slaMinutes` and
  * `executionMode` are the demo's columns; the supplier names are joins. `minQty`, `maxQty` and `qtyOptions` are the quantity
  * rule: with pack sizes the buyer picks one of them (and `minQty`/`maxQty` are the smallest and largest pack), without them any
  * whole quantity from `minQty` to `maxQty`. `allowCancel` says a merchant may cancel an order of the service that was never sent,
@@ -64,9 +62,9 @@ export type PublishFailure = { runId: Id; reason: string; detail: string | null;
  *
  * The shop and attention keys at the end are optional: the server leaves a key out (it is never `null` or `false` instead) when the session
  * may not read it, so a missing key means "not allowed", not "none". `attention` lists the reasons this session may see.
- * `retailPrice` and `retailPriceSource` go to everyone (`null`: no shop price yet). `retailPriceRule` and `retailPriceWaiting`
- * need `pricing:read`; `listingId`, `isListed` and `shopBlocked` need `storefront:read`. `shopBlocked` is `null` when nothing
- * stops the service from going on the shop.
+ * `retailPrice` and `retailPriceSource` go to everyone: the price staff typed for the shop and `manual`, or `null` for both when
+ * nothing is typed (the shop then sells at the cost). `listingId`, `isListed` and `shopBlocked` need `storefront:read`.
+ * `shopBlocked` is `null` when nothing stops the service from going on the shop.
  */
 export type Service = Pick<
   ServiceRow,
@@ -99,14 +97,14 @@ export type Service = Pick<
   floorPrice: Money;
   marginPct: Decimal;
   belowFloor: boolean;
+  /** The clearance switch: while it is on, any price above zero may be saved, even under the cost. Only an Owner can change it. */
+  allowBelowCost: boolean;
   slaMinutes: number;
   supplier: NamedRef | null;
   fallbackSupplier: NamedRef | null;
   attention?: AttentionReason[];
   retailPrice?: Money | null;
   retailPriceSource?: RetailPriceSource | null;
-  retailPriceRule?: RetailPriceRuleRef | null;
-  retailPriceWaiting?: boolean;
   listingId?: Id | null;
   isListed?: boolean;
   shopBlocked?: ShopBlockReason | null;
@@ -219,11 +217,15 @@ export type CreateServiceBody = {
   ownCost?: Money;
 };
 
-/** Body of `PATCH /admin/services/:id` (assumed contract): only the fields that change. */
+/**
+ * Body of `PATCH /admin/services/:id` (assumed contract): only the fields that change. Switching `status` to `active` also puts the
+ * service on the shop (the server does it, decision 083). `allowBelowCost` needs an Owner: anyone else gets `403 FORBIDDEN`.
+ */
 export type UpdateServiceBody = Partial<CreateServiceBody> & {
   minProfit?: Money;
   status?: ServiceStatus;
   executionMode?: ExecutionMode;
+  allowBelowCost?: boolean;
 };
 
 /** Body of `PUT /admin/services/:id/fields` (assumed contract): the whole list, in order. */
@@ -232,10 +234,13 @@ export type ReplaceFieldsBody = { fields: ServiceFieldInput[] };
 /**
  * Body of `PUT /admin/services/:id/group-prices`: one entry per group that has a fixed price, and `retailPriceSeen`, the
  * storefront retail price the form loaded (`null` when it had none). The server keeps the stored retail price when the retail
- * row sent is that same figure, so a price a follow pass or a publish set after the form opened is not taken for a typed one.
+ * row sent is that same figure, so a price that changed after the form opened is not taken for a typed one.
  * The form always sends the key.
  */
-export type ReplaceGroupPricesBody = { prices: ServiceGroupPrice[]; retailPriceSeen: Money | null };
+/** A row of the replace: `price: null` gives the group no fixed price; for the shop group it removes the typed shop price (decision 083). */
+export type GroupPriceInput = { groupId: Id; price: Money | null };
+
+export type ReplaceGroupPricesBody = { prices: GroupPriceInput[]; retailPriceSeen: Money | null };
 
 /**
  * What `GET /admin/services` filters by (simple-rest field filters plus `q`). `belowFloor` asks for the services

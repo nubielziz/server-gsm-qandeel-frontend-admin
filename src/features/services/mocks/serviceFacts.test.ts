@@ -28,10 +28,10 @@ beforeEach(async () => {
 afterEach(() => vi.restoreAllMocks());
 
 // Records of the mock seed: services 1 to 10 and 13 are on the shop, 11 and 12 are B2B only (off), 14 is switched off, 15 to 27 have no
-// shop page (24 to 27 are file services). Prices written by a rule: 1 to 4, 6, 7, 8 and 10. Waiting proposals: 6, 8 and 10. 17 is below its
+// shop page (24 to 27 are file services). Every shop price is a typed one (there are no shop price rules). 17 is below its
 // floor. Primary suppliers: 3 for 1 to 4, 1 for 5, 6, 10 to 13, 6 for 7 to 9 and 14, 2 for 15 to 19, 4 for 20 to 23, 5 for 24 to 27.
 const ATT = 5;
-const RULE_PRICED = 6;
+const TYPED = 6;
 const CHIMERA = 17;
 const NO_PAGE = 16;
 const UNLOCKTOOL = 16; // delivered from code stock: seven codes available
@@ -45,22 +45,14 @@ const idsOf = async (filters: ServiceListFilters): Promise<number[]> =>
 /** Gives the signed-in owner exactly these permissions (the mock server checks them for the Catalog keys and filters). */
 const grant = (...permissions: string[]) => roleStore().patch(1, { permissions });
 
-/** A refused publish row for a service, as a failed apply leaves it, in the run `runId`. */
-async function refuse(serviceId: number, runId: number, itemId: number, reason = 'below_floor') {
-  const { publish } = await storefrontStore();
-  const run = publish.runs.find(runId);
-  if (!run) throw new Error('No such run.');
-  run.items = [
-    ...run.items,
-    {
-      ...publish.template[0],
-      id: itemId,
-      serviceId,
-      result: 'refused',
-      resultReason: reason,
-      resultDetail: 'Too low.',
-    },
-  ];
+/** An automatic publish that did not put a service on the shop, as the server reports it: the store keeps the latest one per service. */
+async function refuse(
+  serviceId: number,
+  runId: number,
+  reason = 'no_cost',
+  detail: string | null = 'Too low.',
+) {
+  (await storefrontStore()).failures.set(serviceId, { runId, reason, detail, at: new Date().toISOString() });
 }
 
 describe('the Catalog keys of a row', () => {
@@ -71,26 +63,28 @@ describe('the Catalog keys of a row', () => {
       attention: [],
       retailPrice: '25.9900',
       retailPriceSource: 'manual',
-      retailPriceRule: null,
-      retailPriceWaiting: false,
       listingId: 5,
       isListed: true,
       shopBlocked: null,
       supplier: { id: 1 },
       fallbackSupplier: { id: 6 },
     });
+    // There are no shop price rules and no waiting proposals any more: those keys are gone.
+    expect(row).not.toHaveProperty('retailPriceRule');
+    expect(row).not.toHaveProperty('retailPriceWaiting');
   });
 
-  it('name the rule of a followed price and flag the proposal that waits for it', async () => {
-    const row = await getService(RULE_PRICED);
+  it('say every seeded shop price is a typed one, with nothing to look at', async () => {
+    const row = await getService(TYPED);
     expect(row).toMatchObject({
-      attention: ['price_proposal'],
+      attention: [],
       retailPrice: '19.9900',
-      retailPriceSource: 'rule',
-      retailPriceRule: { id: 3, label: expect.stringContaining('Carrier unlock') as string },
-      retailPriceWaiting: true,
+      retailPriceSource: 'manual',
       publishFailure: null,
+      allowBelowCost: false,
     });
+    const sources = new Set((await listServices({ end: 100 })).data.map((one) => one.retailPriceSource));
+    expect([...sources].sort((a, b) => String(a).localeCompare(String(b)))).toEqual(['manual', null]);
   });
 
   it('say a service with no shop page has no price and no page, and flag a price under the floor', async () => {
@@ -99,8 +93,6 @@ describe('the Catalog keys of a row', () => {
       attention: ['below_floor'],
       retailPrice: null,
       retailPriceSource: null,
-      retailPriceRule: null,
-      retailPriceWaiting: false,
       listingId: null,
       isListed: false,
       shopBlocked: null,
@@ -145,10 +137,8 @@ describe('the Catalog keys of a row', () => {
 
 describe('the filters', () => {
   it('needsAttention keeps the services with a reason and drops them when false', async () => {
-    expect(await idsOf({ needsAttention: true })).toEqual([6, 8, 10, CHIMERA]);
-    expect(await idsOf({ needsAttention: false })).toEqual(
-      range(1, 27).filter((id) => ![6, 8, 10, CHIMERA].includes(id)),
-    );
+    expect(await idsOf({ needsAttention: true })).toEqual([CHIMERA]);
+    expect(await idsOf({ needsAttention: false })).toEqual(range(1, 27).filter((id) => id !== CHIMERA));
   });
 
   it('hasSupplier and supplierId read the supplier chain (the primary supplier for supplierId)', async () => {
@@ -170,7 +160,7 @@ describe('the filters', () => {
     expect(await idsOf({ notOnShop: true, type: 'server' })).toEqual(range(15, 19));
     const page = await listServices({ start: 0, end: 1, filters: { needsAttention: true } });
     expect(page.data).toHaveLength(1);
-    expect(page.total).toBe(4);
+    expect(page.total).toBe(1);
   });
 
   it('refuse a value that is not true, false or a whole id, and an operator, with 422', async () => {
@@ -207,16 +197,16 @@ describe('a session without the permission', () => {
     grant('catalog:read');
     const [row] = (await listServices({ q: 'T-Mobile' })).data;
     expect(row).toMatchObject({
-      id: RULE_PRICED,
+      id: TYPED,
       attention: [],
       retailPrice: '19.9900',
-      retailPriceSource: 'rule',
+      retailPriceSource: 'manual',
     });
-    for (const key of ['retailPriceRule', 'retailPriceWaiting', 'listingId', 'isListed', 'shopBlocked']) {
+    for (const key of ['listingId', 'isListed', 'shopBlocked']) {
       expect(row).not.toHaveProperty(key);
     }
-    expect(await getService(RULE_PRICED)).not.toHaveProperty('publishFailure');
-    // Below floor stays visible to everyone; the waiting proposal does not.
+    expect(await getService(TYPED)).not.toHaveProperty('publishFailure');
+    // Below floor stays visible to everyone; a failed publish does not (it needs storefront:read).
     expect(await idsOf({ needsAttention: true })).toEqual([CHIMERA]);
     for (const filters of [{ isListed: true }, { notOnShop: true }, { isListed: false }]) {
       const error = await listServices({ filters }).catch((e: unknown) => e);
@@ -230,20 +220,19 @@ describe('a session without the permission', () => {
     );
   });
 
-  it('with pricing:read also gets the rule, the waiting flag and the proposal reason, but still no shop page keys', async () => {
+  it('with pricing:read gets no shop page keys either: pricing opens nothing of the shop', async () => {
     grant('catalog:read', 'pricing:read');
-    const row = await getService(RULE_PRICED);
-    expect(row).toMatchObject({ attention: ['price_proposal'], retailPriceWaiting: true });
-    expect(row.retailPriceRule).toMatchObject({ id: 3 });
+    const row = await getService(TYPED);
+    expect(row).toMatchObject({ attention: [], retailPrice: '19.9900' });
     for (const key of ['listingId', 'isListed', 'shopBlocked', 'publishFailure'])
       expect(row).not.toHaveProperty(key);
-    expect(await idsOf({ needsAttention: true })).toEqual([6, 8, 10, CHIMERA]);
+    expect(await idsOf({ needsAttention: true })).toEqual([CHIMERA]);
     await expect(listServices({ filters: { notOnShop: true } })).rejects.toMatchObject({ status: 403 });
   });
 
-  it('with storefront:read gets the shop page keys and may use the shop filters, but not the pricing keys', async () => {
+  it('with storefront:read gets the shop page keys and may use the shop filters', async () => {
     grant('catalog:read', 'storefront:read');
-    const row = await getService(RULE_PRICED);
+    const row = await getService(TYPED);
     expect(row).toMatchObject({
       attention: [],
       listingId: 6,
@@ -251,7 +240,6 @@ describe('a session without the permission', () => {
       shopBlocked: null,
       publishFailure: null,
     });
-    for (const key of ['retailPriceRule', 'retailPriceWaiting']) expect(row).not.toHaveProperty(key);
     expect(await idsOf({ notOnShop: true })).toEqual(range(15, 23));
   });
 
@@ -287,7 +275,7 @@ describe('what the other mocks do shows in the next read', () => {
     await replaceSupplierLinks(PLAIN, { links: [] });
     expect(await getService(PLAIN)).toMatchObject({ supplier: null, attention: ['no_supplier'] });
     expect(await idsOf({ hasSupplier: false })).toEqual([PLAIN]);
-    expect(await idsOf({ needsAttention: true })).toEqual([6, 8, 10, CHIMERA, PLAIN]);
+    expect(await idsOf({ needsAttention: true })).toEqual([CHIMERA, PLAIN]);
   });
 
   it('a service delivered from code stock is supplied by its codes: no_supplier only while none is available', async () => {
@@ -325,27 +313,15 @@ describe('what the other mocks do shows in the next read', () => {
     expect(await idsOf({ hasSupplier: false })).toEqual([11]);
   });
 
-  it('a refused publish row without a shop page is a failure until a shop page exists or a later row ends another way', async () => {
-    await refuse(NO_PAGE, 1, 900);
+  it('a failed automatic publish without a shop page is a failure until a shop page exists', async () => {
+    await refuse(NO_PAGE, 1);
     const row = await getService(NO_PAGE);
     expect(row.attention).toEqual(['publish_failed']);
-    expect(row.publishFailure).toMatchObject({ runId: 1, reason: 'below_floor', detail: 'Too low.' });
+    expect(row.publishFailure).toMatchObject({ runId: 1, reason: 'no_cost', detail: 'Too low.' });
     expect(new Date(row.publishFailure?.at ?? '').getTime()).not.toBeNaN();
-    expect(await idsOf({ needsAttention: true })).toEqual([6, 8, 10, NO_PAGE, CHIMERA]);
+    expect(await idsOf({ needsAttention: true })).toEqual([NO_PAGE, CHIMERA]);
 
-    // A later row of any other result clears it (run 2 finished with run 1, so the newer run wins).
-    const { publish } = await storefrontStore();
-    const second = publish.runs.find(2);
-    if (!second) throw new Error('No such run.');
-    second.items = [
-      ...second.items,
-      { ...publish.template[0], id: 901, serviceId: NO_PAGE, result: 'skipped', resultReason: 'left_out' },
-    ];
-    expect(await getService(NO_PAGE)).toMatchObject({ attention: [], publishFailure: null });
-
-    // A refusal that is newest again comes back, and a shop page made by hand clears it for good, even when it is switched off after.
-    await refuse(NO_PAGE, 7, 902, 'cost_moved');
-    expect((await getService(NO_PAGE)).publishFailure).toMatchObject({ runId: 7, reason: 'cost_moved' });
+    // A shop page made by hand clears it for good, even when it is switched off after.
     await createListing({ serviceId: NO_PAGE, publicTitle: 'Licence one day' });
     expect(await getService(NO_PAGE)).toMatchObject({ attention: [], publishFailure: null });
     await updateListing((await getService(NO_PAGE)).listingId as number, { isListed: false });
@@ -353,9 +329,9 @@ describe('what the other mocks do shows in the next read', () => {
   });
 
   it('keeps the publish failure out of sight of a session without storefront:read', async () => {
-    await refuse(NO_PAGE, 1, 900);
+    await refuse(NO_PAGE, 1);
     grant('catalog:read', 'pricing:read');
     expect((await getService(NO_PAGE)).attention).toEqual([]);
-    expect(await idsOf({ needsAttention: true })).toEqual([6, 8, 10, CHIMERA]);
+    expect(await idsOf({ needsAttention: true })).toEqual([CHIMERA]);
   });
 });

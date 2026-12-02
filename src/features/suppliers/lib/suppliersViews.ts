@@ -1,5 +1,5 @@
-// The views of the Suppliers page (decision 046), in the order of their links: +Add Supplier, Health & API Log, Connection and Add Services, and
-// which of them a staff member may use. The page draws the one the address names, or the first it may use; the server still checks every call.
+// The views of the Suppliers page (decisions 046 and 047), in the order of their links: +Add Supplier, Health & API Log, Connection, +Add Services and
+// +Add Group, and which of them a staff member may use. The page draws the one the address names, or the first it may use; the server still checks every call.
 import type { SupplierGrants } from '../hooks/useSupplierGrants';
 import type { SuppliersViewId } from './paths';
 
@@ -15,12 +15,16 @@ export type SuppliersViewSpec = {
   permission: string;
 };
 
-/** The views in the order of their links (the owner's order: add a supplier, its log and health, its connection, adding its services). */
+/**
+ * The views in the order of their links (the owner's order: add a supplier, its log and health, its connection, adding its single services, adding
+ * its whole groups). The two last are the only places on this page that add services (decision 047).
+ */
 export const SUPPLIERS_VIEW_SPECS: readonly SuppliersViewSpec[] = [
   { id: 'add', label: 'Add Supplier', add: true, needsSupplier: false, permission: 'suppliers:create' },
   { id: 'health', label: 'Health & API Log', needsSupplier: true, permission: 'suppliers:read' },
   { id: 'connection', label: 'Connection', needsSupplier: true, permission: 'suppliers:read' },
-  { id: 'services', label: 'Add Services', needsSupplier: true, permission: 'suppliers:read' },
+  { id: 'services', label: 'Add Services', add: true, needsSupplier: true, permission: 'suppliers:read' },
+  { id: 'groups', label: 'Add Group', add: true, needsSupplier: true, permission: 'suppliers:read' },
 ];
 
 /** The views the staff member may use now: the permission is held, and a view about one supplier needs a supplier on the strip. */

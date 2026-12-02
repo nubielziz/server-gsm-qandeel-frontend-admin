@@ -20,9 +20,9 @@ export function replaceServiceFields(
 
 /**
  * Replaces the fixed prices of this service per rank. A group left out pays the base price less its discount.
- * Body `{ prices, retailPriceSeen }`: `retailPriceSeen` is the storefront retail price the form loaded (`null`: it had none).
- * When the retail row sent is that same figure the server keeps the retail price it stores now and its following, even if it
- * moved since the form opened (feature 31, backend `pricing.contracts.ts`). Answer: the saved prices.
+ * Body `{ prices, retailPriceSeen }`: `retailPriceSeen` is the shop price the form loaded (`null`: none was typed). When the
+ * retail row sent is that same figure the server keeps the shop price it stores now, even if staff changed it elsewhere since the
+ * form opened (backend `pricing.contracts.ts`). Answer: the saved prices.
  * @route PUT /admin/services/:id/group-prices
  */
 export function replaceServiceGroupPrices(

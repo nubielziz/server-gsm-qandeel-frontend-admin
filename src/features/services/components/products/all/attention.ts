@@ -2,21 +2,29 @@
 // reasons and their order are the server's (`attention`, `shopBlocked`, only the ones this role may see); this only words them. A service
 // delivered from code stock shows its stock here instead of "No supplier" (its own code services have no supplier by design: the server
 // counts the codes in stock as supply, so `no_supplier` on such a service means its stock is empty too).
-import { SHOP_BLOCK_WORDS } from '../../../lib/shopSwitch';
-import type { AttentionReason, Service } from '../../../types';
+import type { AttentionReason, Service, ShopBlockReason } from '../../../types';
+
+/** Why a service cannot go on the shop at all (`shopBlocked`), written under its name. */
+const SHOP_BLOCK_WORDS: Record<ShopBlockReason, string> = {
+  service_disabled: 'Service switched off',
+  category_inactive: 'Category switched off',
+  b2b_only: 'Category closed to shop buyers',
+  not_orderable: 'Cannot be sold on the shop',
+};
 
 /** The words of each reason, and the hint that says what to do. */
 export const ATTENTION_WORDS: Record<AttentionReason, { word: string; hint: string }> = {
   no_supplier: { word: 'No supplier', hint: 'Orders cannot be sent: connect a supplier in API Connection.' },
   below_floor: { word: 'Below cost', hint: 'The merchant price is under the cost.' },
-  price_proposal: { word: 'Price waiting', hint: 'A new shop price waits to be applied or kept.' },
-  publish_failed: { word: 'Publish failed', hint: 'The last try to put it on the shop was refused.' },
+  publish_failed: {
+    word: 'Publish failed',
+    hint: 'The shop could not put it on by itself: open Retail Purchase to see why.',
+  },
 };
 
 /**
  * The server's reason the service cannot go on the shop (`shopBlocked`), in words; null when nothing blocks it, when it is already on
- * the shop, or when the role may not read the shop (the row then has no `shopBlocked`). It is the same words as the hover text of the
- * Shop square, written where the eye already is so the Shop column can stay as narrow as the Status column.
+ * the shop, or when the role may not read the shop (the row then has no `shopBlocked`). It is written under the name, where the eye already is.
  */
 export function shopBlockOf(service: Pick<Service, 'isListed' | 'shopBlocked'>): string | null {
   const blocked = service.shopBlocked ?? null;

@@ -1,6 +1,6 @@
 // Tests for the bulk actions on ticked services (useServicesBulk), mounted on its own through a test host, against the dev mock API: Move to
-// group, Enable, Disable, Delete and Take off the shop are one call per service, one after the other, with one toast and a summary of what
-// the server refused; Put on the shop sends the services that have no shop page to one publish run and hands its id back.
+// group, Enable, Disable and Delete are one call per service, one after the other, with one toast and a summary of what the server refused.
+// There is no shop action: enabling a service puts it on the shop on the server (decision 083).
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
@@ -134,43 +134,15 @@ describe('Delete', () => {
   });
 });
 
-describe('Take off the shop', () => {
-  it('switches off the shop pages of the services that are on the shop', async () => {
+describe('Enable and the shop', () => {
+  it('sends only the status: the server puts an enabled service on the shop, so no listing call is made', async () => {
     const user = userEvent.setup();
     const requests = recordRequests();
-    await openBulk('uk', [8, 9]);
-    await user.click(screen.getByRole('button', { name: 'Take off the shop' }));
-    expect(await screen.findByText('2 services taken off the shop')).toBeInTheDocument();
-    expect(patches(requests).map((sent) => [sent.url.pathname, sent.body])).toEqual([
-      ['/admin/service-listings/9', { isListed: false }],
-      ['/admin/service-listings/8', { isListed: false }],
-    ]);
-  });
-
-  it('changes nothing when none of the services is on the shop', async () => {
-    const user = userEvent.setup();
-    const requests = recordRequests();
-    await openBulk('credits', [15]);
-    await user.click(screen.getByRole('button', { name: 'Take off the shop' }));
-    expect(await screen.findByText('Nothing to change')).toBeInTheDocument();
-    expect(patches(requests)).toHaveLength(0);
-  });
-});
-
-describe('Put on the shop', () => {
-  it('sends the services with no shop page to one publish run and hands its id back', async () => {
-    const user = userEvent.setup();
-    const requests = recordRequests();
-    await openBulk('credits', [15]);
-    await user.click(screen.getByRole('button', { name: 'Put on the shop' }));
-    expect(await screen.findByText(/^Run \d+ is to be opened$/)).toBeInTheDocument();
-    const created = requests
-      .sent()
-      .filter((sent) => sent.method === 'POST' && sent.url.pathname === '/admin/publish-runs');
-    expect(created).toHaveLength(1);
-    expect(created[0].body).toEqual({ scope: { kind: 'services', serviceIds: [15] } });
-    // A person confirms the run in the Shop Publish view: nothing is applied here.
-    expect(requests.sent().some((sent) => sent.url.pathname.endsWith('/apply'))).toBe(false);
+    await openBulk('Xiaomi Mi Account Clean');
+    await user.click(screen.getByRole('button', { name: 'Enable' }));
+    expect(await screen.findByText('1 service enabled')).toBeInTheDocument();
+    expect(requests.sent().some((sent) => sent.url.pathname.includes('/service-listings'))).toBe(false);
+    expect(requests.sent().some((sent) => sent.url.pathname.includes('/publish-runs'))).toBe(false);
   });
 });
 
@@ -179,23 +151,19 @@ describe('bulkTargets', () => {
 
   it('sorts the ticked services by what each action would change', () => {
     const services = [
-      row({ id: 1, status: 'active', listingId: null }),
-      row({ id: 2, status: 'disabled', listingId: 20, isListed: true }),
-      row({ id: 3, status: 'active', listingId: 30, isListed: false }),
+      row({ id: 1, status: 'active' }),
+      row({ id: 2, status: 'disabled' }),
+      row({ id: 3, status: 'active' }),
     ];
     const targets = bulkTargets(services);
     expect(targets.enable.map((s) => s.id)).toEqual([2]);
     expect(targets.disable.map((s) => s.id)).toEqual([1, 3]);
-    expect(targets.takeOff.map((s) => s.id)).toEqual([2]);
-    expect(targets.putBack.map((s) => s.id)).toEqual([3]);
-    expect(targets.publish.map((s) => s.id)).toEqual([1]);
   });
 
-  it('leaves a row without the shop keys out of every shop action', () => {
-    const targets = bulkTargets([row({ id: 4, status: 'active' })]);
-    expect(targets.takeOff).toHaveLength(0);
-    expect(targets.putBack).toHaveLength(0);
-    expect(targets.publish).toHaveLength(0);
-    expect(targets.disable).toHaveLength(1);
+  it('has no shop action', () => {
+    expect(Object.keys(bulkTargets([row({ id: 4, status: 'active' })])).sort()).toEqual([
+      'disable',
+      'enable',
+    ]);
   });
 });

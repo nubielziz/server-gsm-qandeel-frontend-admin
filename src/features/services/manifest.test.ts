@@ -9,20 +9,20 @@ describe('services manifest', () => {
     expect(manifest.page).toMatchObject({ name: 'products', heading: 'Product / Services' });
   });
 
-  it('opens the page for any one of the catalog, pricing, inventory and storefront read permissions', () => {
+  it('opens the page for any one of the catalog, pricing and inventory read permissions', () => {
     const permission = manifest.page?.permission;
-    expect(permission).toEqual(['catalog:read', 'pricing:read', 'inventory:read', 'storefront:read']);
-    for (const held of [
-      'catalog:read',
-      'pricing:read',
-      'inventory:read',
-      'storefront:read',
-      'catalog:*',
-      '*',
-    ]) {
+    expect(permission).toEqual(['catalog:read', 'pricing:read', 'inventory:read']);
+    for (const held of ['catalog:read', 'pricing:read', 'inventory:read', 'catalog:*', '*']) {
       expect(hasPermission([held], permission ?? [])).toBe(true);
     }
-    for (const held of ['suppliers:read', 'legal:read', 'orders:read', 'storefront:create']) {
+    // storefront:read opens nothing on this page since the publish runs went (decision 047).
+    for (const held of [
+      'suppliers:read',
+      'legal:read',
+      'orders:read',
+      'storefront:create',
+      'storefront:read',
+    ]) {
       expect(hasPermission([held], permission ?? [])).toBe(false);
     }
   });

@@ -4,16 +4,19 @@ import { useState, type ReactNode } from 'react';
 import type { Id } from '@/lib/api';
 import type { ServiceType } from '@/lib/serviceTypes';
 import { AddFromSupplierForm } from '../components/addFromSupplier/AddFromSupplierForm';
-import type { AddInitial } from '../components/addFromSupplier/lib/addRules';
+import type { AddInitial, AddWay } from '../components/addFromSupplier/lib/addRules';
 
 /** The form, and under it "Told nothing" or "Told 2 time(s): [4,5] [6]" (one pair of brackets for each call of `onDone`). */
 export function AddFromSupplierProbe({
   type,
   initial,
+  way,
   header,
 }: {
   type: ServiceType;
   initial?: AddInitial;
+  /** The way in is fixed (the form draws no Add switch), as on the Suppliers page. */
+  way?: AddWay;
   /** What the host puts above the form's rows, inside its frame. */
   header?: ReactNode;
 }) {
@@ -23,6 +26,7 @@ export function AddFromSupplierProbe({
       <AddFromSupplierForm
         type={type}
         initial={initial}
+        way={way}
         header={header}
         onDone={(ids) => setTold((before) => [...before, ids])}
       />

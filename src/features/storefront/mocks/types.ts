@@ -1,23 +1,8 @@
 // What the storefront mock server keeps. Content pages, help articles and legal documents are stored in the shape the
-// API sends them (the console types), the listings as rows that are joined with their service when they are read.
-import type { ServiceType } from '@/features/orders';
+// API sends them (the console types), the listings as rows that are joined with their service when they are read. There are no publish
+// runs and no shop price rules (decision 047): the shop price is what staff typed, or nothing.
 import type { Collection } from '@/mocks/db';
-import type {
-  ContentPage,
-  HelpArticle,
-  HomeBanner,
-  LegalDocument,
-  PublishItem,
-  PublishRun,
-  RetailChangeKind,
-  RetailChangeReason,
-  RetailChangeResolution,
-  RetailPriceSource,
-  RetailRounding,
-  RetailRuleScope,
-  RetailRulePreviewLine,
-  SearchIndexStatus,
-} from '../types';
+import type { ContentPage, HelpArticle, HomeBanner, LegalDocument, SearchIndexStatus } from '../types';
 
 /** A service the listings point at: the fields the listings table joins. Prices are in dollars, as the demo kept them. */
 export type MockService = {
@@ -27,9 +12,6 @@ export type MockService = {
   status: 'active' | 'disabled';
   basePrice: number;
   cost: number;
-  /** What the retail pricing rules read: the type, and the category (the services mock numbers them by first appearance). */
-  type: ServiceType;
-  categoryId: number;
 };
 
 /** A listing row before the join with its service and the retail price. */
@@ -76,90 +58,16 @@ export type SearchStores = {
   index: MockIndex;
 };
 
-/** A retail pricing rule as the mock keeps it: the figures as the server stores them, `following` as a fixed seed number. */
-export type MockRetailRule = {
-  id: number;
-  scope: RetailRuleScope;
-  serviceType: ServiceType | null;
-  categoryId: number | null;
-  percent: string;
-  fixed: string;
-  rounding: RetailRounding;
-  roundFrom: string;
-  autoFollowPercent: number;
-  isActive: boolean;
-  following: number;
-  updatedAt: string;
-};
-
 /**
- * A price change as the mock keeps it: ids and fixed figures (the mock does no price arithmetic). `movedTo` is the figure the
- * server would find when a proposal is applied after the cost moved again: the apply answers `changed` and shows it.
+ * The latest automatic publish that did not put a service on the shop (what the server calls `publishFailure`), kept per service while the
+ * service has no shop page. The mock writes none by itself; a test or a seed may set one. The reason is one of the server's words.
  */
-export type MockRetailChange = {
-  id: number;
-  serviceId: number;
-  kind: RetailChangeKind;
-  reason: RetailChangeReason;
-  oldPrice: string;
-  newPrice: string | null;
-  oldCost: string;
-  newCost: string;
-  ruleId: number | null;
-  waiting: boolean;
-  resolution: RetailChangeResolution | null;
-  resolvedAt: string | null;
-  resolvedBy: number | null;
-  createdAt: string;
-  movedTo?: string;
-};
-
-/** What the Retail pricing tab's mock routes keep. */
-export type PricingStores = {
-  rules: Collection<MockRetailRule>;
-  changes: Collection<MockRetailChange>;
-  /** Who wrote each storefront price: a rule (with its id) or a person. Absent without a price. */
-  sources: Map<number, { source: RetailPriceSource; ruleId: number | null }>;
-  /** What the rules say each listed service costs on the shop: fixed seed figures, never worked out. */
-  rulePrices: ReadonlyMap<number, string>;
-  /** The category names by id, in the order the services mock numbers them. */
-  categories: ReadonlyMap<number, string>;
-  /** What a preview of a change answers: a fixed list of lines. */
-  previewLines: readonly RetailRulePreviewLine[];
-};
-
-/**
- * A publish run as the mock keeps it: the run as the server would send it right now (`counts` are filled in when it is read, from the
- * rows), its rows, and how many times it was read since it last moved. Progress advances by reads, never by timers: the first read of
- * a preview that is `preparing` still says so and the second says `draft`; a `queued` run reads `running` and then `succeeded`; a run
- * switch reads `running` and then `done`. `refusals` are what apply would refuse (row id to reason and detail), fixed in the seed.
- */
-export type MockPublishRun = {
-  id: number;
-  run: PublishRun;
-  items: PublishItem[];
-  reads: number;
-  switchReads: number;
-  refusals: ReadonlyMap<number, { reason: PublishItem['resultReason']; detail: string }>;
-};
-
-/** What the Publish tab's mock routes keep: the runs with their rows, the rows of a preview of everything, and the services that already have a listing. */
-export type PublishStores = {
-  runs: Collection<MockPublishRun>;
-  /** The rows a run of the scope `all` starts from (a copy is made for each new run), and the services that already have a listing. */
-  template: readonly PublishItem[];
-  listedServices: readonly number[];
-  /**
-   * The Quick add runs the console may start a publish run for (the scope `quickAddRun`), with how many services each made: the
-   * seed's 1 and 2 (8 each) and 3 (none), and every run the suppliers mock starts (it tells this store through `handOverQuickAdd`).
-   * The mock cannot read the suppliers' tables itself.
-   */
-  quickAddRuns: Map<number, number>;
-};
+export type MockPublishFailure = { runId: number; reason: string; detail: string | null; at: string };
 
 /** Everything the mock server keeps for this feature. */
 export type Stores = {
   listings: Collection<MockListing>;
+  /** The demo's services the listings join. A listing of a service this map lacks (one made after the seed) joins a stand-in (`dto.ts`). */
   services: ReadonlyMap<number, MockService>;
   /** Storefront price by service id, in dollars. */
   retail: Map<number, number>;
@@ -170,6 +78,8 @@ export type Stores = {
   banners: Collection<HomeBanner>;
   legal: Collection<LegalDocument>;
   search: SearchStores;
-  pricing: PricingStores;
-  publish: PublishStores;
+  /** The failed automatic publishes by service id; a service that gets a shop page has none (the shop facts read it that way). */
+  failures: Map<number, MockPublishFailure>;
+  /** The services whose clearance switch is on (the services mock tells it through `setClearance`): their shop price may be under the cost. */
+  clearance: Set<number>;
 };

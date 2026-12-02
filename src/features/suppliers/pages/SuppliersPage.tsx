@@ -1,7 +1,8 @@
 // SuppliersPage: the Suppliers page (`/suppliers`), laid out like the Product / Services page (decision 046): the title with the health counts,
-// a strip of tabs with one tab per supplier, a row of text links for the views (+Add Supplier, Health & API Log, Connection, Add Services),
-// then the view. Each link is a full view of the page, kept in the address (`?supplier=<id>&view=<view>`); the confirmations (disable,
-// delete, reroute, a service's links) stay dialogs. The page only composes; the server owns every number.
+// a strip of tabs with one tab per supplier, a row of text links for the views (+Add Supplier, Health & API Log, Connection, +Add Services, +Add
+// Group), then the view. Each link is a full view of the page, kept in the address (`?supplier=<id>&view=<view>`); the confirmations (disable,
+// delete, reroute) stay dialogs. The page only composes; the server owns every number. The two add views are the only way to add a supplier's
+// services from this page (decision 047).
 import { useState } from 'react';
 import { EmptyState, ErrorState, Panel, SkeletonTable, toast } from '@/components/ui';
 import { OrderDrawerHost } from '@/features/orders';
@@ -11,10 +12,10 @@ import { SuppliersHeader } from '../components/SuppliersHeader';
 import { SuppliersNav } from '../components/SuppliersNav';
 import { SupplierTop } from '../components/SupplierTop';
 import type { SupplierDialogState } from '../components/supplierDialogState';
+import { AddFromView } from '../components/views/AddFromView';
 import { AddSupplierView } from '../components/views/AddSupplierView';
 import { ConnectionView } from '../components/views/ConnectionView';
 import { HealthView } from '../components/views/HealthView';
-import { ServicesView } from '../components/views/ServicesView';
 import { useSupplierGrants } from '../hooks/useSupplierGrants';
 import { useSupplierPageActions } from '../hooks/useSupplierPageActions';
 import { useSuppliers } from '../hooks/useSuppliers';
@@ -86,16 +87,13 @@ export function SuppliersPage() {
         <SupplierTop key={selected.id} supplier={selected} grants={grants} onDialog={setDialog} />
         {view === 'health' && <HealthView key={key} supplier={selected} grants={grants} />}
         {view === 'connection' && <ConnectionView key={key} supplier={selected} grants={grants} />}
-        {view === 'services' && (
-          <ServicesView
+        {(view === 'services' || view === 'groups') && (
+          <AddFromView
             key={key}
             supplier={selected}
-            grants={grants}
+            way={view}
             kind={kind}
-            onKind={(next) =>
-              open({ supplier: selected.id, view: 'services', kind: next }, { replace: true })
-            }
-            onDialog={setDialog}
+            onKind={(next) => open({ supplier: selected.id, view, kind: next }, { replace: true })}
           />
         )}
       </>

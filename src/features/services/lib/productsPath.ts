@@ -8,9 +8,9 @@ import { SERVICE_TYPES, type ServiceType } from '@/lib/serviceTypes';
 export const PRODUCTS_PATH = '/products';
 
 /**
- * The views of the page. `all`, `pricing`, `add`, `groups` and `add-group` are the five links of its first row; `rules`, `publish`
- * and `inventory` are the three that follow a divider; `edit` (one service) and `edit-group` (one group) are reached from a row and
- * have no link of their own.
+ * The views of the page. `all`, `pricing`, `add`, `groups` and `add-group` are the five links of its first row; `rules` and
+ * `inventory` are the two that follow a divider; `edit` (one service) and `edit-group` (one group) are reached from a row and
+ * have no link of their own. The Shop Publish view is gone (decision 047): the shop publishes by itself.
  */
 export const PRODUCTS_VIEWS = [
   'all',
@@ -19,7 +19,6 @@ export const PRODUCTS_VIEWS = [
   'groups',
   'add-group',
   'rules',
-  'publish',
   'inventory',
   'edit',
   'edit-group',
@@ -41,14 +40,21 @@ export type ServicePartId = (typeof SERVICE_PARTS)[number];
 /** The kind the page opens on when the address names none. */
 export const DEFAULT_KIND: ServiceType = 'imei';
 
-/** The sub-views of the Price Rules view (`tab=`): the merchant price rules, the shop price rules and the price check. */
-export const RULES_TABS = ['merchant', 'shop', 'check'] as const;
+/** The sub-views of the Price Rules view (`tab=`): the merchant price rules and the price check. The shop price rules are gone (decision 047). */
+export const RULES_TABS = ['merchant', 'check'] as const;
 export type RulesTabId = (typeof RULES_TABS)[number];
+
+/**
+ * Views that were removed, and the view their old addresses open now. The Shop Publish view and its runs (`?view=publish&run=7`) are
+ * gone, so a bookmark or a stored link to them lands on All (the page replaces the address). Every view of the page that does not exist
+ * and is not named here falls to the first view the role may use, as before.
+ */
+export const RETIRED_VIEWS: Readonly<Record<string, ProductsViewId>> = { publish: 'all' };
 
 /**
  * What a link into the page can set. `type` is the kind of service (the strip of tabs); `view` the view. The other keys belong to one
  * view: `group`, `q`, `api`, `show`, `page` and `size` the list (All; `q`, `group` and `page` also the price grid; the Group view takes
- * `q`, `page` and `size`, and `group` as the id of a group just added, which it opens and marks), `id` and `part` the edit view, `supplier` and `from` the add view with a supplier chosen, `run` one publish run and `tab` a sub-view of Price Rules.
+ * `q`, `page` and `size`, and `group` as the id of a group just added, which it opens and marks), `id` and `part` the edit view, `supplier` and `from` the add view with a supplier chosen, and `tab` a sub-view of Price Rules.
  * `return` says where the +Add Group view goes after Add: `add` is back to +Add Service (its "Add New Group" link), with the new group chosen.
  */
 export type ProductsLink = {
@@ -57,8 +63,8 @@ export type ProductsLink = {
   group?: Id;
   q?: string;
   api?: Id;
-  /** The list's quick filter (All view); `all` is the shop price rules' list of every price change (`view=rules&tab=shop`). */
-  show?: 'attention' | 'offshop' | 'disabled' | 'all';
+  /** The list's quick filter (All view). */
+  show?: 'attention' | 'offshop' | 'disabled';
   page?: number;
   size?: number;
   id?: Id;
@@ -66,7 +72,6 @@ export type ProductsLink = {
   supplier?: Id;
   from?: 'groups' | 'services';
   return?: 'add';
-  run?: Id;
   tab?: string;
 };
 
@@ -77,8 +82,7 @@ function put(params: URLSearchParams, key: string, value: string | number | unde
 
 /**
  * The address of the Product / Services page with some state set: `productsPath({ type: 'server', view: 'groups' })` is the groups of
- * the Server kind, `productsPath({ view: 'edit', id: 7, part: 'pricing' })` is service 7 on its pricing part and
- * `productsPath({ view: 'publish', run: 12 })` is publish run 12. The keys are written in one fixed order, and a first page is left
+ * the Server kind and `productsPath({ view: 'edit', id: 7, part: 'pricing' })` is service 7 on its pricing part. The keys are written in one fixed order, and a first page is left
  * out; `productsPath()` is the bare page, which opens the first view the role may use.
  */
 export function productsPath(link: ProductsLink = {}): string {
@@ -97,7 +101,6 @@ export function productsPath(link: ProductsLink = {}): string {
   put(params, 'supplier', link.supplier);
   put(params, 'from', link.from);
   put(params, 'return', link.return);
-  put(params, 'run', link.run);
   const query = params.toString();
   return query ? `${PRODUCTS_PATH}?${query}` : PRODUCTS_PATH;
 }
@@ -110,6 +113,12 @@ export function parseKind(raw: string | null): ServiceType {
 /** Whether an address parameter names one of the views. */
 export function isProductsView(raw: string | null): raw is ProductsViewId {
   return PRODUCTS_VIEWS.some((view) => view === raw);
+}
+
+/** The view an address parameter asks for: a view of the page, or the view a retired one now opens (`RETIRED_VIEWS`); null for anything else. */
+export function requestedView(raw: string | null): ProductsViewId | null {
+  if (isProductsView(raw)) return raw;
+  return raw !== null && Object.hasOwn(RETIRED_VIEWS, raw) ? RETIRED_VIEWS[raw] : null;
 }
 
 /** The part an address parameter names, or null when it names none or an unknown one. */

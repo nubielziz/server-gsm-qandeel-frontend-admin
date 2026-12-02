@@ -1,31 +1,21 @@
-// PublishFailureRow: the failed publish of a service that has no shop page: why in the publish screens' words, when, and a link to the run.
-import { Link } from 'react-router';
+// PublishFailureRow: the failed publish of a service that has no shop page: the server's reason in words and when it was tried. The shop
+// publishes by itself (decision 047), so there is no run to open and no link.
 import { StatusSquare } from '@/components/ui';
 import { fmtDate } from '@/lib/format';
-import { storefrontPublishPath } from '../../lib/paths';
-import { resultWords } from '../../lib/publishWords';
-import type { PublishItem } from '../../types';
+import { publishFailureSentence } from '../shop/shopWords';
 import type { ShopPublishFailure } from '../shop/types';
 
-/** The refusal as the result of a publish row reads it, with a plain square for its state (no badge), the date of the try and the way to the run. */
+/** A plain square for the state (no badge), the date of the try, the reason in words and the server's detail when it sent one. */
 export function PublishFailureRow({ failure }: { failure: ShopPublishFailure }) {
-  const words = resultWords({
-    result: 'refused',
-    resultReason: failure.reason as PublishItem['resultReason'],
-    resultDetail: failure.detail ?? null,
-  });
   return (
     <div role="group" aria-label="Failed publish" className="space-y-1 text-sm">
       <p className="flex flex-wrap items-center gap-2">
-        <StatusSquare tone="crit" label={words.label} />
-        <span className="font-medium">{words.label}</span>
+        <StatusSquare tone="crit" label="Not put on the shop" />
+        <span className="font-medium">Not put on the shop</span>
         <span className="cell-sub">{fmtDate(failure.at)}</span>
       </p>
-      <p className="text-ink2">The last publish run could not put this service on the shop.</p>
-      {words.note && <p className="text-ink2">{words.note}</p>}
-      <Link className="link text-xs" to={storefrontPublishPath(failure.runId)}>
-        See publish run {failure.runId}
-      </Link>
+      <p className="text-ink2">{publishFailureSentence(failure.reason)}</p>
+      {failure.detail && <p className="text-ink2">{failure.detail}</p>}
     </div>
   );
 }

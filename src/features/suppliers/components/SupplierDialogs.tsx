@@ -3,7 +3,6 @@
 import type { Supplier } from '../types';
 import { DeleteDialog } from './DeleteDialog';
 import { DisableDialog } from './DisableDialog';
-import { LinksDialog } from './LinksDialog';
 import { RerouteDialog } from './RerouteDialog';
 import type { SupplierDialogState } from './supplierDialogState';
 
@@ -24,8 +23,6 @@ export function SupplierDialogs({ dialog, onChange, onDeleted }: SupplierDialogs
       return <DisableDialog supplier={dialog.supplier} links={dialog.links} onClose={close} />;
     case 'delete':
       return <DeleteDialog supplier={dialog.supplier} onClose={close} onDeleted={onDeleted} />;
-    case 'links':
-      return <LinksDialog link={dialog.link} onClose={close} />;
     case 'reroute':
       return <RerouteDialog supplier={dialog.supplier} onClose={close} />;
   }

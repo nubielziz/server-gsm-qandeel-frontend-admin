@@ -12,7 +12,7 @@ export type ProductsViewProps = { type: ServiceType; grants: ServiceGrants };
 
 /**
  * One view of the page. `group` says where its link goes: `main` is the first row (All, Pricing, +Add Service, Group, +Add Group),
- * `extra` is after the divider (Price Rules, Shop Publish, Inventory) and `hidden` has no link (the two edit views). `add` draws a
+ * `extra` is after the divider (Price Rules, Inventory) and `hidden` has no link (the two edit views). `add` draws a
  * "+" before the label. `show` says whether the staff member's permissions open the view at all (each control inside keeps its own
  * hint); a view the role may not use is not listed and falls back to the first one it may.
  */

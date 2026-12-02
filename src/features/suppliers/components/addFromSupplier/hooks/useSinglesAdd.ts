@@ -26,8 +26,6 @@ export type SinglesAddArgs = {
   /** The page's kind: where the server cannot narrow the list to it (`kindType` is `undefined`), "Check All" keeps to services of this kind. */
   kind: ServiceType;
   choice: ImportChoice;
-  /** "Put on the shop" is Yes: each batch that creates services starts a shop preview. */
-  shop: boolean;
   onDone: (createdIds: Id[]) => void;
 };
 
@@ -69,14 +67,7 @@ const previewKey = (picks: readonly Id[], choice: ImportChoice) =>
  * long list goes 500 at a time; it is current only for the picks and choices it was made for, and the import sends what it says is new or
  * changed. Without a current preview the import sends the picks as they are: the server skips what matches.
  */
-export function useSinglesAdd({
-  supplier,
-  kindType,
-  kind,
-  choice,
-  shop,
-  onDone,
-}: SinglesAddArgs): SinglesAdd {
+export function useSinglesAdd({ supplier, kindType, kind, choice, onDone }: SinglesAddArgs): SinglesAdd {
   const selection = useRowSelection<Id>();
   const filter = useServicesFilter();
   const [failure, setFailure] = useState<AddFailure | null>(null);
@@ -109,7 +100,7 @@ export function useSinglesAdd({
     merge: mergePreviews,
     errorNotification: NO_ERROR_TOAST,
   });
-  const importer = useSinglesImport(supplierId ?? 0, choice, shop);
+  const importer = useSinglesImport(supplierId ?? 0, choice);
 
   const picks = [...selection.selected];
   const key = previewKey(picks, choice);
@@ -121,14 +112,12 @@ export function useSinglesAdd({
   // The page behind is told once for each service the server created, as soon as a run ended (a stopped run that added some counts too).
   useEffect(() => {
     if (settled === 0) return;
-    const created = [...importer.earlier, ...importer.answers].flatMap(
-      (outcome) => outcome.result.createdServiceIds ?? [],
-    );
+    const created = importer.answers.flatMap((result) => result.createdServiceIds ?? []);
     const fresh = created.filter((id) => !announced.current.has(id));
     if (fresh.length === 0) return;
     for (const id of fresh) announced.current.add(id);
     onDone(fresh);
-  }, [settled, importer.answers, importer.earlier, onDone]);
+  }, [settled, importer.answers, onDone]);
 
   return {
     filter,
@@ -157,8 +146,6 @@ export function useSinglesAdd({
     async begin() {
       if (previewer.isPending || importer.isPending || all.busy || ids.length === 0) return;
       setFailure(null);
-      // A list that differs from the run on screen starts another run: the answers of the first stay in the result.
-      if (importer.answers.length > 0 && importer.progressFor(ids) === null) importer.keep();
       setDone(false);
       try {
         await importer.run(ids);
@@ -178,7 +165,7 @@ export function useSinglesAdd({
       setFailure(null);
       setDone(false);
       previewer.reset();
-      importer.forget();
+      importer.reset();
     },
   };
 }

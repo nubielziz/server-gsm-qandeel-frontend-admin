@@ -12,11 +12,11 @@ describe('PRODUCTS_VIEW_SPECS', () => {
     expect(PRODUCTS_VIEW_SPECS.map((spec) => spec.id)).toEqual([...PRODUCTS_VIEWS]);
   });
 
-  it('puts five views in the first row, three after the divider and two without a link', () => {
+  it('puts five views in the first row, two after the divider and two without a link', () => {
     const idsOf = (group: string) =>
       PRODUCTS_VIEW_SPECS.filter((spec) => spec.group === group).map((spec) => spec.id);
     expect(idsOf('main')).toEqual(['all', 'pricing', 'add', 'groups', 'add-group']);
-    expect(idsOf('extra')).toEqual(['rules', 'publish', 'inventory']);
+    expect(idsOf('extra')).toEqual(['rules', 'inventory']);
     expect(idsOf('hidden')).toEqual(['edit', 'edit-group']);
   });
 
@@ -33,7 +33,6 @@ describe('PRODUCTS_VIEW_SPECS', () => {
       ['Group', false],
       ['Add Group', true],
       ['Price Rules', false],
-      ['Shop Publish', false],
       ['Inventory', false],
     ]);
   });
@@ -76,12 +75,12 @@ describe('usableViews', () => {
     expect(idsFor('pricing:read')).toEqual(['rules']);
   });
 
-  it('gives the publish runs to storefront:read and the code stock to inventory:read', () => {
-    expect(idsFor('storefront:read')).toEqual(['publish']);
+  it('gives the code stock to inventory:read, and nothing to storefront:read alone (the publish runs are gone)', () => {
     expect(idsFor('inventory:read')).toEqual(['inventory']);
+    expect(idsFor('storefront:read')).toEqual([]);
   });
 
-  it('gives a role with none of the four read permissions nothing', () => {
+  it('gives a role with none of the three read permissions nothing', () => {
     expect(idsFor('orders:read', 'suppliers:read')).toEqual([]);
   });
 

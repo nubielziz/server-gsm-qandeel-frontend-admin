@@ -1,7 +1,7 @@
 // Tests for the All view of the Product / Services page, run through the whole app against the dev mock API: the list of a kind with the
 // number, code, API and group of each service, the Quick Search box (text, group, API, quick filter) and the address that keeps them,
-// the footer (page, page size), the two squares of a row (Status, Shop) with their locks, the "With selected" strip (Enable, Disable,
-// Put on the shop, Take off the shop, Move to group, Delete) and the states (loading, empty, error). Rows the dev data cannot give
+// the footer (page, page size), the one square of a row (Active: the status, which puts a service on the shop too) with its lock, the "With
+// selected" strip (Enable, Disable, Move to group, Delete; no shop buttons) and the states (loading, empty, error). Rows the dev data cannot give
 // (a service that needs attention, one the shop refuses) are answered by a handler of the test.
 import { screen, waitFor, within, type BoundFunctions, type queries } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -87,6 +87,7 @@ function serviceRow(over: Partial<Service> & Pick<Service, 'id' | 'name'>): Serv
     floorPrice: '9.0000',
     marginPct: '20.0000',
     belowFloor: false,
+    allowBelowCost: false,
     slaMinutes: 60,
     minQty: 1,
     maxQty: 1,
@@ -134,26 +135,27 @@ describe('the list', () => {
     expect([question?.get('_sort'), question?.get('_order')]).toEqual(['sort', 'asc']);
   });
 
-  it('draws the columns of the reference: Service Name, API, Group, Status, Shop and Actions', async () => {
+  it('draws the columns of the reference: Service Name, API, Group, Active and Actions; no Status and no Shop', async () => {
     await openProducts(SERVER);
     const table = await servicesTable();
-    for (const name of ['Service Name', 'API', 'Group', 'Status', 'Shop', 'Actions']) {
+    for (const name of ['Service Name', 'API', 'Group', 'Active', 'Actions']) {
       expect(table.getByRole('columnheader', { name })).toBeInTheDocument();
+    }
+    for (const name of ['Status', 'Shop']) {
+      expect(table.queryByRole('columnheader', { name })).not.toBeInTheDocument();
     }
     expect(table.getByRole('checkbox', { name: 'Select all rows on this page' })).toBeInTheDocument();
   });
 
-  it('keeps the Shop column as narrow as the Status column, so Service Name takes the width', async () => {
+  it('keeps the Active column as narrow as its square, so Service Name takes the width', async () => {
     await openProducts(SERVER);
     const table = await servicesTable();
-    for (const name of ['Status', 'Shop']) {
-      expect(table.getByRole('columnheader', { name })).toHaveClass('w-16', 'text-center');
-    }
+    expect(table.getByRole('columnheader', { name: 'Active' })).toHaveClass('w-16', 'text-center');
     const row = await rowOf(table, 'Z3X Credits x10');
     const cells = row.getAllByRole('cell');
-    expect(cells[5]).toHaveClass('w-16');
+    expect(cells[4]).toHaveClass('w-16');
     // Only the square: no words beside it to widen the column.
-    expect(cells[5].textContent).toBe('');
+    expect(cells[4].textContent).toBe('');
   });
 
   it('opens the list of IMEI services when the address names no kind, with the API and the one it falls back to', async () => {
@@ -508,7 +510,7 @@ describe('the address kept for Back to All', () => {
   });
 });
 
-describe('the Status square', () => {
+describe('the Active square', () => {
   it('switches a service off and on, with the server’s words in a toast', async () => {
     const user = userEvent.setup();
     const requests = recordRequests();
@@ -553,28 +555,27 @@ describe('the Status square', () => {
   });
 });
 
-describe('the Shop square', () => {
-  it('takes a service with a shop page off the shop and puts it back', async () => {
+describe('the Active square and the shop', () => {
+  it('puts a service on the shop by switching it on: one status call, and the server does the rest', async () => {
     const user = userEvent.setup();
     const requests = recordRequests();
     await openProducts(ALL);
     const table = await servicesTable();
-    const square = await table.findByRole('button', { name: 'EE UK Unlock on the shop' });
-    expect(square).toHaveAttribute('aria-pressed', 'true');
+    const square = await table.findByRole('button', { name: 'Xiaomi Mi Account Clean active' });
+    expect(square).toHaveAttribute('aria-pressed', 'false');
     await user.click(square);
-    expect(await screen.findByText('EE UK Unlock is off the shop')).toBeInTheDocument();
+    expect(await screen.findByText('Xiaomi Mi Account Clean enabled')).toBeInTheDocument();
     expect(patches(requests).map((sent) => [sent.url.pathname, sent.body])).toEqual([
-      ['/admin/service-listings/9', { isListed: false }],
+      ['/admin/services/14', { status: 'active' }],
     ]);
-    await waitFor(() =>
-      expect(table.getByRole('button', { name: 'EE UK Unlock on the shop' })).toHaveAttribute(
-        'aria-pressed',
-        'false',
-      ),
+    // No call to the listing or to a publish run: the server puts it on the shop.
+    expect(requests.sent().some((sent) => /service-listings|publish-runs/.test(sent.url.pathname))).toBe(
+      false,
     );
+    expect((await getService(14)).isListed).toBe(true);
   });
 
-  it('writes the server’s reason under the name, gives the locked square the same words, and keeps it locked', async () => {
+  it('writes the server’s reason under the name when the service cannot go on the shop, and has no shop switch', async () => {
     answerList(
       serviceRow({
         id: 31,
@@ -589,21 +590,27 @@ describe('the Shop square', () => {
     const table = await servicesTable();
     const closed = await rowOf(table, 'Closed Service');
     const cells = closed.getAllByRole('cell');
-    // The second line of the name cell, after the number and the code; nothing is written in the Shop cell.
+    // The second line of the name cell, after the number and the code; nothing is written in the Active cell.
     expect(within(cells[1]).getByText('Category closed to shop buyers')).toBeInTheDocument();
     expect(cells[1].textContent).toContain('#31 · CODE-31 · Category closed to shop buyers');
-    expect(cells[5].textContent).toBe('');
-    const square = closed.getByRole('button', { name: 'Closed Service on the shop' });
-    expect(square).toBeDisabled();
-    expect(square).toHaveAttribute('title', 'Category closed to shop buyers');
+    expect(cells[4].textContent).toBe('');
+    expect(closed.queryByRole('button', { name: 'Closed Service on the shop' })).not.toBeInTheDocument();
+    expect(closed.getByRole('button', { name: 'Closed Service active' })).toBeEnabled();
     const open = await rowOf(table, 'Open Service');
-    expect(open.getByRole('button', { name: 'Open Service on the shop' })).toBeEnabled();
     expect(open.queryByText('Category closed to shop buyers')).not.toBeInTheDocument();
+  });
+
+  it('words a failed publish under the name', async () => {
+    answerList(serviceRow({ id: 33, name: 'Not Published', attention: ['publish_failed'] }));
+    await openProducts(ALL);
+    const table = await servicesTable();
+    const row = await rowOf(table, 'Not Published');
+    expect(row.getByText('Publish failed')).toBeInTheDocument();
   });
 });
 
 describe('the permission locks', () => {
-  it('shows a role that only reads the list no Shop column and squares that say what is missing', async () => {
+  it('shows a role that only reads the list squares that say what is missing, and no Shop column', async () => {
     await openProducts(SERVER, { permissions: ['catalog:read'] });
     const table = await servicesTable();
     const square = await table.findByRole('button', { name: 'Z3X Credits x10 active' });
@@ -737,31 +744,29 @@ describe('With selected', () => {
     expect((await getService(15)).name).toBe('Z3X Credits x10');
   });
 
-  it('sends the ticked services that have no shop page to one publish run and opens it', async () => {
-    const user = userEvent.setup();
-    const requests = recordRequests();
-    const app = await openProducts(SERVER);
-    const table = await servicesTable();
-    await user.click(await table.findByRole('checkbox', { name: 'Select row 15' }));
-    await user.click(strip().getByRole('button', { name: 'Put on the shop' }));
-    await waitFor(() => expect(app.location()).toMatch(/^\/products\?view=publish&type=server&run=\d+$/));
-    const created = requests
-      .sent()
-      .filter((sent) => sent.method === 'POST' && sent.url.pathname === '/admin/publish-runs');
-    expect(created.map((sent) => sent.body)).toEqual([{ scope: { kind: 'services', serviceIds: [15] } }]);
-  });
-
-  it('takes the ticked services off the shop', async () => {
+  it('enables the ticked disabled services with a status call each, and no shop call', async () => {
     const user = userEvent.setup();
     const requests = recordRequests();
     await openProducts(ALL);
     const table = await servicesTable();
-    await user.click(await table.findByRole('checkbox', { name: 'Select row 9' }));
-    await user.click(strip().getByRole('button', { name: 'Take off the shop' }));
-    expect(await screen.findByText('1 service taken off the shop')).toBeInTheDocument();
+    await user.click(await table.findByRole('checkbox', { name: 'Select row 14' }));
+    await user.click(strip().getByRole('button', { name: 'Enable' }));
+    expect(await screen.findByText('1 service enabled')).toBeInTheDocument();
     expect(patches(requests).map((sent) => [sent.url.pathname, sent.body])).toEqual([
-      ['/admin/service-listings/9', { isListed: false }],
+      ['/admin/services/14', { status: 'active' }],
     ]);
+    expect(requests.sent().some((sent) => /service-listings|publish-runs/.test(sent.url.pathname))).toBe(
+      false,
+    );
+  });
+
+  it('has no shop buttons, for any role', async () => {
+    const user = userEvent.setup();
+    await openProducts(ALL);
+    const table = await servicesTable();
+    await user.click(await table.findByRole('checkbox', { name: 'Select row 9' }));
+    expect(strip().queryByRole('button', { name: 'Put on the shop' })).not.toBeInTheDocument();
+    expect(strip().queryByRole('button', { name: 'Take off the shop' })).not.toBeInTheDocument();
   });
 });
 

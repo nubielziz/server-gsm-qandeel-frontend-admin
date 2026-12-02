@@ -37,6 +37,8 @@ export type MockService = {
   verifyWindowH: number;
   status: 'active' | 'disabled';
   auto: boolean;
+  /** The clearance switch (decision 083, point 3): while it is on, the floor is 0.0001 whatever the cost. */
+  allowBelowCost: boolean;
   fields: ServiceField[];
   groupPrices: ServiceGroupPrice[];
 };

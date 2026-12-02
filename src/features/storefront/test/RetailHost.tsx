@@ -73,7 +73,6 @@ export function RetailHost({ other, elsewhere, withRecord, ...props }: RetailHos
         serviceId={serviceId}
         serviceName={ATT}
         isListed
-        switchSlot={<button type="button">Shop switch</button>}
         {...props}
         listingId={listingId}
         onDirtyChange={setDirty}

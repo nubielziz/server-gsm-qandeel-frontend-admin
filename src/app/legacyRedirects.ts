@@ -2,8 +2,8 @@
 // Refunds & disputes pages and where each one goes now (Product / Services, Shop content when the address already names one of its tabs,
 // Accounts for the two pages that became one, and Money for the two money pages that became one: the retired Commissions page opens the
 // ledger of Money, the retired checkouts page its sales funnel). Pure, so every case is a table row in the tests; `LegacyRedirect` runs it
-// before a page's gate. The addresses stay for good: stored links (mails, the notification bell, bookmarks) still use them; the backend's
-// mail about shop price changes links to `/catalog?view=settings&tab=shop-prices`.
+// before a page's gate. The addresses stay for good: stored links (mails, the notification bell, bookmarks) still use them. The Shop
+// Publish view and the shop price rules are gone (decision 047): their old addresses land on All and on the merchant price rules.
 import {
   accountPath,
   accountsListPath,
@@ -42,7 +42,7 @@ const LIST_KEYS: ReadonlySet<string> = new Set(['q', 'page']);
 const isId = (value: string | null): value is string => value !== null && /^[1-9]\d*$/.test(value);
 
 // A view of the page that carries what is left of the old address: `/products?view=…`, then the tab, then every other key of the old address
-// in its order (never a second `view` or `tab`): the price check's service and merchant, the code stock's filters, a run's table state.
+// in its order (never a second `view` or `tab`): the price check's service and merchant, the code stock's filters.
 function viewPath(view: string, tab: string | null, old: URLSearchParams): string {
   const params = new URLSearchParams({ view });
   if (tab) params.set('tab', tab);
@@ -119,7 +119,8 @@ function fromSettingsTab(tab: string | null, old: URLSearchParams): string {
     case 'rules':
       return viewPath('rules', 'merchant', old);
     case 'shop-prices':
-      return viewPath('rules', 'shop', old);
+      // The shop price rules are gone (decision 047): the old address (the backend's mail about shop price changes) opens the price rules.
+      return '/products?view=rules&tab=merchant';
     case 'resolver':
       return viewPath('rules', 'check', old);
     case 'inventory':
@@ -135,10 +136,13 @@ function fromServices(old: URLSearchParams): string {
   return tab && SERVICES_SETTINGS_TABS.has(tab) ? fromSettingsTab(tab, old) : fromTable(old);
 }
 
-// `/catalog`: the publish view, the settings view (an address with no view that names a settings tab is the settings view too), or the table.
+// The Shop Publish view and its runs are gone (decision 047): every old address of them is the list of services.
+const PUBLISH_GONE = '/products?view=all';
+
+// `/catalog`: the publish view (gone, it is All now), the settings view (an address with no view that names a settings tab is the settings view too), or the table.
 function fromCatalog(old: URLSearchParams): string {
   const view = old.get('view');
-  if (view === 'publish') return viewPath('publish', null, old);
+  if (view === 'publish') return PUBLISH_GONE;
   const tab = old.get('tab');
   if (view === 'settings' || (view === null && tab !== null && CATALOG_SETTINGS_TABS.has(tab))) {
     return fromSettingsTab(tab, old);
@@ -146,14 +150,15 @@ function fromCatalog(old: URLSearchParams): string {
   return fromTable(old);
 }
 
-// `/storefront`: the publish and pricing tabs and the list of services on the shop moved; the page's own tabs stay. The list was the default
+// `/storefront`: the publish tab (gone, All now), the pricing tab (the shop price rules are gone, the merchant price rules now) and the list of
+// services on the shop moved; the page's own tabs stay. The list was the default
 // tab, so it has no `tab` in its address and is told by its keys; an address that names a tab is Shop content. That includes the two
 // retired tabs (`landing`, `tac`, decision 025), with any `kind`, `q`, `page` or sort they carry: the page itself opens its first tab
 // and rewrites the address, and they are never read as the old list of services on the shop.
 function fromStorefront(old: URLSearchParams): string | null {
   const tab = old.get('tab') || null;
-  if (tab === 'publish') return viewPath('publish', null, old);
-  if (tab === 'pricing') return viewPath('rules', 'shop', old);
+  if (tab === 'publish') return PUBLISH_GONE;
+  if (tab === 'pricing') return '/products?view=rules&tab=merchant';
   if (tab === 'listings' || (tab === null && ['q', 'page', 'sort', 'dir'].some((key) => old.has(key)))) {
     const params = new URLSearchParams({ view: 'all' });
     for (const [key, value] of old) if (LIST_KEYS.has(key)) params.append(key, value);
@@ -286,9 +291,10 @@ const RECORD_PATH = /^\/(merchants|customers)\/([^/]+)$/;
  * - `?open=<id>&section=details|order-form|suppliers|prices|shop|activity` is `/products?view=edit&id=<id>&part=overview|fields|api|pricing|shop|activity`.
  * - `?add=<supplier id>|new[&from=groups|services]` is `/products?view=add[&supplier=<id>&from=…]`.
  * - `?view=settings&tab=categories` is `view=groups`; `tab=rules|shop-prices|resolver` is `view=rules&tab=merchant|shop|check`;
- *   `tab=inventory` is `view=inventory`. `?view=publish[&run=N]` stays `view=publish`. The keys a view reads itself are carried.
+ *   `tab=inventory` is `view=inventory`; `tab=shop-prices` (the shop price rules are gone) is `view=rules&tab=merchant`. `?view=publish[&run=N]`
+ *   (the Shop Publish view is gone) is `view=all`. The keys a view reads itself are carried.
  * - `/services` follows its tabs the same way (`tab=categories|rules|resolver|inventory`).
- * - `/storefront?tab=publish` is `view=publish`; `tab=pricing` is `view=rules&tab=shop`; `tab=listings`, or no tab and one of `q`,
+ * - `/storefront?tab=publish` is `view=all`; `tab=pricing` is `view=rules&tab=merchant`; `tab=listings`, or no tab and one of `q`,
  *   `page`, `sort`, `dir`, is `view=all` with `q` and `page`.
  * - A bare `/storefront` and a `/storefront` that names a tab stay where they are (null): one of the Shop content tabs, a retired one
  *   (`tab=landing`, `tab=tac`, with `kind`, `q`, `page`, `sort` or `dir` too), or one that is not known. The page opens its first tab.

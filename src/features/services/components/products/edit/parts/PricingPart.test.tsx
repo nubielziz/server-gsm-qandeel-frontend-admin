@@ -1,11 +1,14 @@
 // Tests for the Set Pricing part of the edit view, opened through the whole page against the dev mock API: the credit and Your cost with
 // the cost used and margin the server worked out, its refusal of a price under the cost (shown under the box), what a save sends (only
 // what changed, the price before the rank prices), the fixed price of each rank with what it pays now, the retail price the form loaded
-// (`retailPriceSeen`, always sent back so the server keeps a retail price that moved after the part opened), and what a role may change.
+// (`retailPriceSeen`, always sent back so the server keeps a retail price that moved after the part opened), the clearance switch ("Allow selling
+// below the cost", an Owner's alone, saved before the prices) with the red loss line, and what a role may change.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { http } from 'msw';
 import { mockServer } from '@/mocks/node';
+import { problem } from '@/mocks/problem';
 import { setupMockApi } from '@/test/renderApp';
 import { getService } from '../../../../api';
 import { servicesStore } from '../../../../mocks/store';
@@ -76,7 +79,7 @@ describe('Set Pricing: the price', () => {
     );
     expect(
       form.getByText(
-        "The larger of your cost and the supplier's cost. Shop price rules start from it, and no price can go under it.",
+        "The larger of your cost and the supplier's cost. The shop sells at it unless you type a shop price, and no price can go under it unless clearance is on.",
       ),
     ).toBeInTheDocument();
   });
@@ -477,5 +480,156 @@ describe('Set Pricing: what a role may change', () => {
     expect(form.queryByRole('table', { name: 'Fixed prices per rank' })).not.toBeInTheDocument();
     await retype(user, form.getByRole('textbox', { name: 'Credit' }), '16');
     expect(form.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+});
+
+describe('Set Pricing: the clearance switch', () => {
+  const SWITCH = { name: 'Allow selling below the cost (clearance)' };
+  const patchBodies = (requests: ReturnType<typeof recordRequests>) =>
+    requests
+      .sent()
+      .filter((one) => one.method === 'PATCH')
+      .map((one) => one.body);
+
+  it('starts off, says it is an Owner’s switch, and the credit hint names the cost as the lowest price', async () => {
+    const form = await openPricing();
+    expect(form.getByRole('switch', SWITCH)).toHaveAttribute('aria-checked', 'false');
+    expect(
+      form.getByText(/^Only an Owner can change this\. While it is on, any price above zero can be saved/),
+    ).toBeInTheDocument();
+    expect(form.getByText(/any amount from \$13\.50 up \(the cost used\)/)).toBeInTheDocument();
+    expect(form.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it('turns on with a save of its own: only allowBelowCost is sent, and the floor becomes 0.0001', async () => {
+    const user = userEvent.setup();
+    const requests = recordRequests();
+    const form = await openPricing();
+    await user.click(form.getByRole('switch', SWITCH));
+    expect(form.getByRole('switch', SWITCH)).toHaveAttribute('aria-checked', 'true');
+    expect(form.getByRole('button', { name: 'Save' })).toBeEnabled();
+    await user.click(form.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Selling below the cost allowed')).toBeInTheDocument();
+    expect(patchBodies(requests)).toEqual([{ allowBelowCost: true }]);
+    expect(await getService(AT_T)).toMatchObject({ allowBelowCost: true, floorPrice: '0.0001' });
+    await waitFor(() => expect(form.getByRole('button', { name: 'Save' })).toBeDisabled());
+    expect(form.getByText(/any amount from \$0\.0001 up \(clearance is on\)/)).toBeInTheDocument();
+  });
+
+  it('shows the red loss under a credit and a rank price that are under the cost while it is on', async () => {
+    const user = userEvent.setup();
+    const form = await openPricing();
+    await form.findByRole('textbox', { name: 'Fixed price for VIP' });
+    expect(form.queryByText(/Loss of/)).not.toBeInTheDocument();
+    await user.click(form.getByRole('switch', SWITCH));
+    await retype(user, form.getByRole('textbox', { name: 'Credit' }), '10');
+    expect(await form.findByText('Loss of $3.50 per order')).toBeInTheDocument();
+    await retype(user, form.getByRole('textbox', { name: 'Fixed price for VIP' }), '12.5');
+    expect(await form.findByText('Loss of $1.00 per order')).toBeInTheDocument();
+    await retype(user, form.getByRole('textbox', { name: 'Credit' }), '13.5');
+    expect(form.queryByText('Loss of $3.50 per order')).not.toBeInTheDocument();
+  });
+
+  it('shows no loss line while it is off: the server refuses a price under the cost instead', async () => {
+    const user = userEvent.setup();
+    const form = await openPricing();
+    await retype(user, form.getByRole('textbox', { name: 'Credit' }), '10');
+    expect(form.queryByText(/Loss of/)).not.toBeInTheDocument();
+  });
+
+  it('saves the switch first and then the price, so a credit under the cost is taken in the same Save', async () => {
+    const user = userEvent.setup();
+    const requests = recordRequests();
+    const form = await openPricing();
+    await user.click(form.getByRole('switch', SWITCH));
+    await retype(user, form.getByRole('textbox', { name: 'Credit' }), '10');
+    await user.click(form.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Price updated')).toBeInTheDocument();
+    expect(patchBodies(requests)).toEqual([{ allowBelowCost: true }, { basePrice: '10.0000' }]);
+    expect(await getService(AT_T)).toMatchObject({
+      allowBelowCost: true,
+      basePrice: '10.0000',
+      belowFloor: false,
+    });
+    expect(screen.queryByText(/It is still under the cost/)).not.toBeInTheDocument();
+  });
+
+  it('turns off with a save, and the server raises the credit that was under the cost to the cost', async () => {
+    const user = userEvent.setup();
+    (await servicesStore()).services.patch(AT_T, { allowBelowCost: true, price: 5 });
+    const form = await openPricing();
+    expect(form.getByRole('switch', SWITCH)).toHaveAttribute('aria-checked', 'true');
+    expect(form.getByRole('textbox', { name: 'Credit' })).toHaveValue('5.00');
+    await user.click(form.getByRole('switch', SWITCH));
+    await user.click(form.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Selling below the cost stopped')).toBeInTheDocument();
+    expect(await getService(AT_T)).toMatchObject({ allowBelowCost: false, basePrice: '13.5000' });
+    await waitFor(() => expect(form.getByRole('textbox', { name: 'Credit' })).toHaveValue('13.50'));
+    expect(form.queryByText(/Loss of/)).not.toBeInTheDocument();
+  });
+
+  it('asks to save the switch on its own when it is turned off together with a price change, and sends nothing', async () => {
+    const user = userEvent.setup();
+    const requests = recordRequests();
+    (await servicesStore()).services.patch(AT_T, { allowBelowCost: true });
+    const form = await openPricing();
+    await user.click(form.getByRole('switch', SWITCH));
+    await retype(user, form.getByRole('textbox', { name: 'Credit' }), '20');
+    await user.click(form.getByRole('button', { name: 'Save' }));
+    expect(
+      await form.findByText(/Save the switch on its own first, then change the prices\./),
+    ).toBeInTheDocument();
+    expect(patchBodies(requests)).toEqual([]);
+    expect((await getService(AT_T)).allowBelowCost).toBe(true);
+  });
+
+  it('shows the rank prices the server raised once the switch is turned off, so a later save sends them', async () => {
+    const user = userEvent.setup();
+    const store = await servicesStore();
+    const row = store.services.find(String(AT_T))!;
+    store.services.patch(AT_T, {
+      allowBelowCost: true,
+      groupPrices: row.groupPrices.map((entry) => ({ ...entry, price: '12.0000' })),
+    });
+    const form = await openPricing();
+    expect(await form.findByRole('textbox', { name: 'Fixed price for VIP' })).toHaveValue('12.00');
+    await user.click(form.getByRole('switch', SWITCH));
+    await user.click(form.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Selling below the cost stopped')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(form.getByRole('textbox', { name: 'Fixed price for VIP' })).toHaveValue('13.50'),
+    );
+  });
+
+  it('is off for a role that is not the Owner, with the title "Only an Owner can change this", and the prices still save', async () => {
+    const user = userEvent.setup();
+    const form = await openPricing(AT_T, 'imei', {
+      permissions: ['catalog:read', 'catalog:update', 'pricing:read', 'pricing:update', 'groups:read'],
+    });
+    const toggle = form.getByRole('switch', SWITCH);
+    expect(toggle).toBeDisabled();
+    expect(toggle).toHaveAttribute('title', 'Only an Owner can change this');
+    await retype(user, form.getByRole('textbox', { name: 'Credit' }), '16');
+    expect(form.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  it('is off for a role that holds every permission but not the exact *, which is the Owner', async () => {
+    const form = await openPricing(AT_T, 'imei', { permissions: ['*:*'] });
+    expect(form.getByRole('switch', SWITCH)).toBeDisabled();
+  });
+
+  it('shows the server’s refusal in the part and keeps the switch as it was chosen when the server says no', async () => {
+    const user = userEvent.setup();
+    mockServer.use(
+      http.patch('*/admin/services/:id', () =>
+        problem(403, 'FORBIDDEN', 'Forbidden', 'Only an Owner can allow selling below the cost.'),
+      ),
+    );
+    const form = await openPricing();
+    await user.click(form.getByRole('switch', SWITCH));
+    await user.click(form.getByRole('button', { name: 'Save' }));
+    expect(await form.findByText(/Only an Owner can allow selling below the cost\./)).toBeInTheDocument();
+    expect(form.getByRole('switch', SWITCH)).toHaveAttribute('aria-checked', 'true');
+    expect((await getService(AT_T)).allowBelowCost).toBe(false);
   });
 });

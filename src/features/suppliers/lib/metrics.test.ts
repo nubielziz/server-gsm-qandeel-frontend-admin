@@ -6,7 +6,6 @@ import {
   belowTarget,
   chartPoints,
   latencyLabel,
-  minutesText,
   msOrDash,
   msText,
   percentLabel,
@@ -33,17 +32,6 @@ describe('runwayText', () => {
 
   it('says there is no volume when nothing was spent', () => {
     expect(runwayText(null)).toBe('No volume in the last 7 days');
-  });
-});
-
-describe('minutesText', () => {
-  it('keeps the two largest units', () => {
-    expect(minutesText(0)).toBe('<1m');
-    expect(minutesText(45)).toBe('45m');
-    expect(minutesText(125)).toBe('2h\u00a05m');
-    expect(minutesText(180)).toBe('3h');
-    expect(minutesText(2880)).toBe('2d');
-    expect(minutesText(4440)).toBe('3d\u00a02h');
   });
 });
 

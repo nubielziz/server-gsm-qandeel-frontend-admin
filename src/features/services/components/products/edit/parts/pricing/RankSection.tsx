@@ -13,12 +13,24 @@ export interface RankSectionProps {
   grants: ServiceGrants;
   /** Off, with the missing permission in its title, for a role that may not change prices. */
   lock: PermissionLock;
+  /** The clearance switch is on: a fixed price under the cost shows its loss. */
+  clearance: boolean;
+  /** The cost the server uses for the service. */
+  cost: string;
   saveRef: RefObject<RankSave | null>;
   onDirtyChange: (dirty: boolean) => void;
 }
 
 /** The loading, error and no-permission states of the rank table. */
-export function RankSection({ service, grants, lock, saveRef, onDirtyChange }: RankSectionProps) {
+export function RankSection({
+  service,
+  grants,
+  lock,
+  clearance,
+  cost,
+  saveRef,
+  onDirtyChange,
+}: RankSectionProps) {
   const canListGroups = grants.ready && grants.can('groups:read');
   const groups = useGroupOptions(canListGroups);
 
@@ -42,6 +54,8 @@ export function RankSection({ service, grants, lock, saveRef, onDirtyChange }: R
           service={service}
           groups={groups.data}
           lock={lock}
+          clearance={clearance}
+          cost={cost}
           saveRef={saveRef}
           onDirtyChange={onDirtyChange}
         />

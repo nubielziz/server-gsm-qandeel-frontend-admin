@@ -19,18 +19,6 @@ export async function openStorefront(route = '/storefront', options: { permissio
   return app;
 }
 
-/**
- * Signs in and opens the Product / Services page at an address whose view is a storefront one, with the real providers and routes:
- * `/products?view=publish&run=8` (a publish run) or `/products?view=rules&tab=shop` (the shop price rules). The caller waits for what it
- * needs to see.
- */
-export async function openProductsView(route: string, options: { permissions?: string[] } = {}) {
-  await signIn(options);
-  const app = renderApp(route);
-  await screen.findByRole('heading', { level: 1, name: 'Product / Services' }, { timeout: 10_000 });
-  return app;
-}
-
 /** The tab strip of the page. */
 export const pageTabs = () => within(screen.getByRole('tablist', { name: 'Shop content sections' }));
 
@@ -39,12 +27,6 @@ export const tabTexts = () =>
   pageTabs()
     .getAllByRole('tab')
     .map((tab) => tab.textContent);
-
-/** The text of every link of the Price Rules view, with the waiting count as plain words when it has one, such as "Shop price rules (3 waiting)". */
-export const settingsTabTexts = () =>
-  within(screen.getByRole('navigation', { name: 'Price rules sections' }))
-    .getAllByRole('link')
-    .map((link) => link.textContent);
 
 /** Opens a tab by its name and waits for its panel. */
 export async function openTab(user: UserEvent, name: string) {

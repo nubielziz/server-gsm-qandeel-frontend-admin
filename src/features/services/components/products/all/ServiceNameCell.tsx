@@ -1,7 +1,7 @@
 // ServiceNameCell: the first cell of a row of the All view: the name, and under it in small italics "#<id>" and the code. When the server
 // says the service needs a person, its words follow in the critical colour (the words are the signal, not the colour alone); a service
 // delivered from code stock says how many codes it holds there instead of "No supplier"; when the
-// server says it cannot go on the shop, that reason follows in the quiet colour (the Shop column is only as wide as its square).
+// server says it cannot go on the shop, that reason follows in the quiet colour.
 import { cx } from '@/components/ui';
 import type { Service } from '../../../types';
 import { attentionOf, shopBlockOf, stockWordsOf, type StockTone } from './attention';

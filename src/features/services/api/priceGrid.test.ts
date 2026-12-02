@@ -72,10 +72,11 @@ describe('listPriceGrid', () => {
     ]);
   });
 
-  it('says where a shop price comes from, and when the cost moved or the price is under its cost', async () => {
+  it('says where a shop price comes from (a typed price is manual; there are no rules), and when the cost moved or the price is under its cost', async () => {
     expect((await listPriceGrid({ q: 'Apple Warranty' })).data[0]).toMatchObject({
       id: APPLE_WARRANTY,
-      retailPriceSource: 'rule',
+      retailPriceSource: 'manual',
+      allowBelowCost: false,
     });
     expect((await listPriceGrid({ q: 'Chimera' })).data[0]).toMatchObject({
       cost: '19.8000',
@@ -143,14 +144,14 @@ describe('listPriceGrid', () => {
     });
   });
 
-  it('does not turn a shop price nobody touched into a typed one', async () => {
+  it('keeps the shop price of a box nobody touched as it was', async () => {
     await replaceServiceGroupPrices(APPLE_WARRANTY, {
       prices: [{ groupId: 4, price: '3.9900' }],
       retailPriceSeen: '3.9900',
     });
     expect((await listPriceGrid({ q: 'Apple Warranty' })).data[0]).toMatchObject({
       retailPrice: '3.9900',
-      retailPriceSource: 'rule',
+      retailPriceSource: 'manual',
     });
   });
 });

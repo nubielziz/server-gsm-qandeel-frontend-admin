@@ -1,13 +1,12 @@
-// ChoiceRows: the three choices at the foot of the Add-from-supplier form, in label-left rows: Service Listed In Group, Status and Put on the
-// shop. Each keeps its lock and the reason beside it. While an import waits to be continued the three stay as they were.
+// ChoiceRows: the two choices at the foot of the Add-from-supplier form, in label-left rows: Service Listed In Group and Status. Each keeps its
+// lock and the reason beside it. While an import waits to be continued the two stay as they were. There is no shop choice: the server puts the
+// active services on the shop by itself (decision 047).
 import { useId } from 'react';
 import { Link } from 'react-router';
 import { FormRow, ReadValue, SelectField, YesNo } from '@/components/ui';
 import { productsPath } from '@/features/services';
-import { storefrontPricingPath } from '@/features/storefront';
-import { SHOP_SWITCH_HINT } from '../../lib/quickAddFlow';
 import type { AddState } from './hooks/useAddFromSupplier';
-import { GROUPS_LISTED_WORDS, SAME_AS_SUPPLIER, SINGLES_SHOP_HINT } from './lib/addRules';
+import { GROUPS_LISTED_WORDS, SAME_AS_SUPPLIER } from './lib/addRules';
 
 /** Why a choice cannot change now. */
 const LOCKED_TITLE = 'Fixed until the run that stopped is finished. Press Add to continue it.';
@@ -78,41 +77,6 @@ export function StatusRow({ add }: { add: AddState }) {
         disabled={add.locked}
         title={add.locked ? LOCKED_TITLE : undefined}
         onChange={(on) => add.setStatus(on ? 'active' : 'disabled')}
-      />
-    </FormRow>
-  );
-}
-
-/** Put on the shop: Yes or No, locked with the reason when no shop price rule is active, the role may not, or the services are Inactive. */
-export function ShopRow({ add }: { add: AddState }) {
-  const id = useId();
-  const { on, lock, rule, setChoice } = add.shop;
-  const hint = (
-    <>
-      <span className="block">{add.way === 'groups' ? SHOP_SWITCH_HINT : SINGLES_SHOP_HINT}</span>
-      {lock !== undefined && (
-        <span className="block text-ink2">
-          {lock}
-          {rule === 'none' && (
-            <>
-              {' '}
-              <Link className="link" to={storefrontPricingPath()}>
-                Open the shop price rules
-              </Link>
-            </>
-          )}
-        </span>
-      )}
-    </>
-  );
-  return (
-    <FormRow label="Put on the shop" htmlFor={id} hint={hint}>
-      <YesNo
-        id={id}
-        value={on}
-        disabled={lock !== undefined || add.locked}
-        title={lock ?? (add.locked ? LOCKED_TITLE : undefined)}
-        onChange={setChoice}
       />
     </FormRow>
   );

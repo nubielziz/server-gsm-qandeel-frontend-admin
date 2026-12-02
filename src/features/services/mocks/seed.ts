@@ -46,7 +46,7 @@ export type Stores = {
   groups: MockGroup[];
   merchants: ReadonlyMap<number, MockMerchant>;
   /** Merchant overrides by `${merchantId}|${serviceId}`; the accounts feature owns their editing. */
-  clientPrices: ReadonlyMap<string, number>;
+  clientPrices: Map<string, number>;
 };
 
 // Codes for a digital-code service: a made-up but stable pattern, the first few sold, one voided.
@@ -121,6 +121,7 @@ export function buildStores(state: DemoState): Stores {
     verifyWindowH: 0,
     status: s.status,
     auto: s.auto,
+    allowBelowCost: false,
     fields: [],
     groupPrices: [],
   }));

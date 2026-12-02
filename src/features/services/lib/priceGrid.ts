@@ -119,9 +119,6 @@ export function apiMark(row: PriceGridRow): ApiMark {
 /** The message under a base or rank box that holds no usable price. The server still judges the amount (not under the cost). */
 export const PRICE_PROBLEM = 'Enter a price greater than zero.';
 
-/** The message under a shop price box that was emptied: the grid does not take a shop price away. */
-export const RETAIL_BLANK_PROBLEM = 'Type a shop price, or put the old one back.';
-
 /** The message when the shop group of the ranks is not known, so the shop price cannot be sent back. */
 export const RETAIL_GROUP_PROBLEM = 'The shop group could not be read. Reload the page and try again.';
 
@@ -143,8 +140,8 @@ function problemsOf(row: PriceGridRow, typed: RowEdits, retailGroupId: Id | unde
   const cells = Object.keys(typed) as GridCell[];
   for (const cell of cells) {
     const text = (typed[cell] ?? '').trim();
-    if (cell === 'retail' && text === '') bad.retail = RETAIL_BLANK_PROBLEM;
-    else if (cell === 'base' && text === '') bad.base = PRICE_PROBLEM;
+    // An emptied shop price box is allowed: it removes the typed shop price, so the shop sells at the cost again (decision 083).
+    if (cell === 'base' && text === '') bad.base = PRICE_PROBLEM;
     else if (text !== '' && !usablePrice(text)) bad[cell] = PRICE_PROBLEM;
   }
   const priceCells = cells.filter((cell) => cell !== 'base');
@@ -174,12 +171,20 @@ function pricesCall(row: PriceGridRow, typed: RowEdits, retailGroupId: Id | unde
     cells.push(cell);
   }
   const retailText = typed.retail?.trim();
-  const retail = retailText === undefined ? row.retailPrice : toMoneyText(retailText);
-  if (retail !== null && retailGroupId !== undefined) {
-    prices.push({ groupId: retailGroupId, price: retail });
-    cells.push('retail');
+  if (retailText === '') {
+    // Emptied: `price: null` removes the typed shop price whatever `retailPriceSeen` says (backend decision 083).
+    if (retailGroupId !== undefined) {
+      prices.push({ groupId: retailGroupId, price: null });
+      cells.push('retail');
+    }
+  } else {
+    const retail = retailText === undefined ? row.retailPrice : toMoneyText(retailText);
+    if (retail !== null && retailGroupId !== undefined) {
+      prices.push({ groupId: retailGroupId, price: retail });
+      cells.push('retail');
+    }
   }
-  // `retailPriceSeen` is the shop price the row showed: a shop box nobody touched keeps its price and its rule (backend decision 040).
+  // `retailPriceSeen` is the shop price the row showed: a shop box nobody touched keeps the price stored now.
   return { body: { prices, retailPriceSeen: row.retailPrice }, cells, changed };
 }
 

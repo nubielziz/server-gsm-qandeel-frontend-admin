@@ -70,7 +70,7 @@ export function mergeResults(answers: readonly ImportResult[]): ImportResult {
 /** The toast after an import: how many services it brought in, and how that splits into new, updated and unchanged. */
 export function importToast(result: ImportResult): { message: string; description: string } {
   return {
-    message: `${num(result.created + result.updated)} services imported`,
+    message: `${servicesText(result.created + result.updated)} imported`,
     description: [
       result.created > 0 && `${num(result.created)} new`,
       result.updated > 0 && `${num(result.updated)} updated`,

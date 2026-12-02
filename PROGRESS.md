@@ -11,6 +11,14 @@ merchants and customers (Arabic and English; phases 1 to 3) comes first, as a se
 session from `../STOREFRONT-HANDOFF.md` (2026-11-16: the owner removed Arabic, so the site and the console are English only, decision 039). To run the console against the real backend, start it with `VITE_API_MOCKS=false
 VITE_DEV_PROXY_TARGET=http://localhost:3000 VITE_API_BASE_URL= npm run dev` (the local env files say `VITE_API_MOCKS=true`).
 
+## Status (2026-12-02): the shop publishes by itself at the cost; no Shop Publish, no shop price rules, clearance (decision 047)
+
+The owner's order (backend decision 083 is the rule). Suppliers page: +Add Services and +Add Group tabs (the way fixed), without the services
+table, the notes, "Put on the shop" and the Progress section (toasts instead). Product / Services: Shop Publish and the shop price rules are
+gone, one Active column replaces Status and Shop, Set Pricing has the Owner-only clearance switch with red loss lines, an empty shop price box
+removes the typed price (the shop sells at the cost). Built by two Sonnet implementers, review fixes by the lead (Opus 5.5), reviewed by an Opus
+reviewer (1 blocker, 2 should-fix, all fixed). **Checks:** typecheck, lint; the touched folders' tests. Release: backend first.
+
 ## Status (2026-12-02): the Suppliers page is laid out like Product / Services (decision 046)
 
 The owner's order (console only): a strip with one tab per supplier (a dot for its health), a row of views (+Add Supplier, Health & API Log,

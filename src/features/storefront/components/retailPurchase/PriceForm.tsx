@@ -1,9 +1,9 @@
-// PriceForm: the shop price of one listing as a section of the Retail Purchase part: follow the rule or type a price, saved in place with
-// its own button. The same values, rules and requests as the Storefront price dialog (shop/priceForm.ts).
+// PriceForm: the shop price of one listing as a section of the Retail Purchase part: a typed price saved in place with its own button. The
+// same value, rules and request as the shop price dialog (shop/priceForm.ts). Nothing typed means the shop sells at the cost.
 import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { dialogSubmit, SectionForm, toast, useReportDirty, type ReportSection } from '@/components/ui';
-import { useFollowRule, useSetRetailPrice } from '../../hooks/useListingMutations';
+import { useSetRetailPrice } from '../../hooks/useListingMutations';
 import type { StorefrontGrants } from '../../hooks/useStorefrontGrants';
 import type { ServiceListing } from '../../types';
 import { PRICE_FORM_OPTIONS, priceDefaults, savePriceForm, type PriceFormValues } from '../shop/priceForm';
@@ -13,21 +13,18 @@ export interface PriceFormProps {
   listing: ServiceListing;
   grants: StorefrontGrants;
   report: ReportSection;
+  /** The service's clearance switch (`allowBelowCost`): a price under the cost is allowed. */
+  allowBelowCost?: boolean;
 }
 
 /**
  * Saving needs storefront:update and pricing:update (the server checks both). A locked listing cannot be priced: the controls are off
- * (the "On the shop" section says why). When the server's price changes under the form (a proposal applied), the form starts again
- * from the new price.
+ * (the "On the shop" section says why). When the server's price changes under the form, the form starts again from the new price.
  */
-export function PriceForm({ listing, grants, report }: PriceFormProps) {
+export function PriceForm({ listing, grants, report, allowBelowCost = false }: PriceFormProps) {
   const setPrice = useSetRetailPrice();
-  const follow = useFollowRule();
-  const { retailPrice, retailPriceSource } = listing;
-  const defaults = useMemo(
-    () => priceDefaults({ retailPrice, retailPriceSource }),
-    [retailPrice, retailPriceSource],
-  );
+  const { retailPrice } = listing;
+  const defaults = useMemo(() => priceDefaults({ retailPrice }), [retailPrice]);
   const form = useForm<PriceFormValues>({ defaultValues: defaults });
   useEffect(() => {
     form.reset(defaults);
@@ -45,10 +42,7 @@ export function PriceForm({ listing, grants, report }: PriceFormProps) {
   const submit = dialogSubmit(
     form,
     async (values) => {
-      const sent = await savePriceForm(values, listing, {
-        follow: follow.mutateAsync,
-        setPrice: setPrice.mutateAsync,
-      });
+      const sent = await savePriceForm(values, listing, setPrice.mutateAsync);
       if (sent) return;
       // The typed price is the stored one (25.990 over 25.99): show the stored text again, so the form is clean, and do not read as a save.
       form.reset(defaults);
@@ -67,7 +61,7 @@ export function PriceForm({ listing, grants, report }: PriceFormProps) {
       dirty={isDirty}
     >
       <fieldset disabled={reason !== undefined} title={reason} className="min-w-0">
-        <PriceRows form={form} listing={listing} />
+        <PriceRows form={form} listing={listing} allowBelowCost={allowBelowCost} />
       </fieldset>
     </SectionForm>
   );

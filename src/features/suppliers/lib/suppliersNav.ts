@@ -1,5 +1,5 @@
 // The two rows of links of the Suppliers page, as data (decision 046): the strip of suppliers (one tab each) and the row of views (+Add Supplier |
-// Health & API Log | Connection | Add Services). Pure, so each rule is a test row; the page hands the items to the kit's StripTabs and ViewLinks.
+// Health & API Log | Connection | +Add Services | +Add Group). Pure, so each rule is a test row; the page hands the items to the kit's StripTabs and ViewLinks.
 import type { Supplier } from '../types';
 import { suppliersPath, type SuppliersViewId } from './paths';
 import type { SuppliersViewSpec } from './suppliersViews';

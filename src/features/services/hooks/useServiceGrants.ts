@@ -3,11 +3,12 @@
 // need two permissions (for example saving group prices needs `pricing:update` and reading the groups needs `groups:read`).
 import { useMemo } from 'react';
 import { useMe } from '@/features/auth';
-import { hasPermission } from '@/lib/auth/permissions';
+import { hasPermission, isOwnerRole } from '@/lib/auth/permissions';
 
 /**
  * `can('catalog:update')` answers from the permissions in `me`; `ready` is false until `me` has loaded. `needs` and
- * `needsAll` give the props for a control that needs a permission: disabled, with the missing one named in its title.
+ * `needsAll` give the props for a control that needs a permission: disabled, with the missing one named in its title. `isOwner` is the
+ * Owner's exact `*` (`isOwnerRole`): only an Owner can change a service's clearance switch.
  */
 export function useServiceGrants() {
   const { data: me } = useMe();
@@ -22,6 +23,7 @@ export function useServiceGrants() {
     return {
       me,
       ready: me !== undefined,
+      isOwner: me !== undefined && isOwnerRole(me.permissions),
       can,
       canAll: (permissions: readonly string[]) => permissions.every(can),
       needs: (permission: string) => needsAll(permission),

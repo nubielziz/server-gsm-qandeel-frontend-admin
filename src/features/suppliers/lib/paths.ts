@@ -1,6 +1,7 @@
 // The addresses of the Suppliers page: `/suppliers?supplier=<id>&view=<view>`. `/suppliers?supplier=<id>` is the deep link other pages use (the
 // dashboard's supplier rows and alerts, ARCHITECTURE §5.2) and opens the supplier's first view; `view` names one of the page's views (decision
-// 046: a strip of suppliers, then a row of views, like the Product / Services page), and `kind` the kind of service the Add Services view adds.
+// 046: a strip of suppliers, then a row of views, like the Product / Services page), and `kind` the kind of service the two add views add
+// (decision 047: +Add Services adds single services, +Add Group whole groups).
 import type { Id } from '@/lib/api';
 import { SERVICE_TYPES, type ServiceType } from '@/lib/serviceTypes';
 
@@ -10,16 +11,16 @@ export const SUPPLIER_PARAM = 'supplier';
 /** The query parameter that holds the view. */
 export const VIEW_PARAM = 'view';
 
-/** The query parameter that holds the kind of service of the Add Services view. */
+/** The query parameter that holds the kind of service of the Add Services and Add Group views. */
 export const KIND_PARAM = 'kind';
 
-/** The views of the page, in the order of their links: +Add Supplier, then the three views of one supplier. */
-export const SUPPLIERS_VIEWS = ['add', 'health', 'connection', 'services'] as const;
+/** The views of the page, in the order of their links: +Add Supplier, then the four views of one supplier (the last two add services). */
+export const SUPPLIERS_VIEWS = ['add', 'health', 'connection', 'services', 'groups'] as const;
 
 /** One view of the page. */
 export type SuppliersViewId = (typeof SUPPLIERS_VIEWS)[number];
 
-/** Where a link of the page goes: a supplier, a view of it, and the kind the Add Services view starts on. */
+/** Where a link of the page goes: a supplier, a view of it, and the kind the Add Services and Add Group views start on. */
 export type SuppliersLink = { supplier?: Id; view?: SuppliersViewId; kind?: ServiceType };
 
 /** The address that opens the Suppliers page with this supplier selected (its first view). */

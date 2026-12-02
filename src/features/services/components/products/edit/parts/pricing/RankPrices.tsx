@@ -4,6 +4,7 @@
 // price, which has its own part, is never touched from here. "Pays now" is the saved price or the words for following the base price.
 import { useEffect, type FormEvent, type RefObject } from 'react';
 import { DataTable, type DataTableColumn, type FormDialogResult, useReportDirty } from '@/components/ui';
+import { lossWords } from '@/features/storefront';
 import { money } from '@/lib/format';
 import { useGroupPricesForm } from '../../../../../hooks/useGroupPricesForm';
 import { groupFieldOf } from '../../../../../lib/priceForms';
@@ -20,6 +21,10 @@ export interface RankPricesProps {
   groups: readonly ClientGroup[];
   /** Off, with the missing permission in its title, for a role that may not change prices. */
   lock: PermissionLock;
+  /** The clearance switch is on: a fixed price under `cost` shows its loss in red. */
+  clearance: boolean;
+  /** The cost the server uses for the service (the loss of a rank price is worked out against it). */
+  cost: string;
   /** The part keeps the form's save here while the table is mounted, and clears it when the table goes. */
   saveRef: RefObject<RankSave | null>;
   /** Says whether the boxes hold unsaved changes. */
@@ -42,7 +47,15 @@ function PaysNowCell({ paid }: { paid: PaysNow }) {
 }
 
 /** The table and its form. It mounts once the groups are loaded: saving replaces the whole list, so it must not start from nothing. */
-export function RankPrices({ service, groups, lock, saveRef, onDirtyChange }: RankPricesProps) {
+export function RankPrices({
+  service,
+  groups,
+  lock,
+  clearance,
+  cost,
+  saveRef,
+  onDirtyChange,
+}: RankPricesProps) {
   const { form, submit, listed } = useGroupPricesForm({
     service,
     groups,
@@ -51,6 +64,7 @@ export function RankPrices({ service, groups, lock, saveRef, onDirtyChange }: Ra
   });
   const {
     register,
+    watch,
     formState: { errors, isDirty },
   } = form;
   useReportDirty(isDirty, onDirtyChange);
@@ -68,6 +82,7 @@ export function RankPrices({ service, groups, lock, saveRef, onDirtyChange }: Ra
       label: 'Fixed price (USD)',
       render: (group) => {
         const message = errors[groupFieldOf(group)]?.message;
+        const loss = clearance ? lossWords(watch(groupFieldOf(group)), cost) : null;
         return (
           <>
             <input
@@ -82,6 +97,7 @@ export function RankPrices({ service, groups, lock, saveRef, onDirtyChange }: Ra
               {...register(groupFieldOf(group))}
             />
             {message && <span className="cell-sub text-crit-fg">{message}</span>}
+            {loss && <span className="cell-sub text-crit-fg">{loss}</span>}
           </>
         );
       },

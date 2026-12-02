@@ -1,6 +1,7 @@
 // Tests for the Add-from-supplier form, whole-groups path, run on its own through a test host against the feature's mock API: the Supplier row and
-// its notes, the groups of the page's kind, what each choice sends, the shop choice and its locks, the confirm box of a big run, the run shown in
-// place, a refused start and a run that is going already. Where a test needs a group list or a run the seed does not hold, it answers the route.
+// its notes, the groups of the page's kind, what each choice sends, the confirm box of a big run, the toasts that start and end a run (there is no
+// progress section, no notes list, no last-run line and no shop row, decision 047), a refused start, a run that is going already and the fixed
+// way. Where a test needs a group list or a run the seed does not hold, it answers the route.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -11,6 +12,7 @@ import { problem } from '@/mocks/problem';
 import { setupMockApi } from '@/test/renderApp';
 import { mocks, suppliersState } from '../../mocks';
 import { addButton, cellsOf, chooseSupplier, openForm } from '../../test/addFromSupplier';
+import { toasts } from '../../test/suppliersPage';
 import type { QuickAddRun, ServiceGroup } from '../../types';
 
 setupMockApi();
@@ -34,7 +36,6 @@ const run = (changes: Partial<QuickAddRun> = {}): QuickAddRun => ({
   scope: 'groups',
   groups: [],
   serviceStatus: 'active',
-  publish: 'none',
   status: 'queued',
   total: 10,
   processed: 0,
@@ -68,17 +69,6 @@ function listing(groups: ServiceGroup[], latestRun: QuickAddRun | null) {
 const stubGroups = (groups: ServiceGroup[], latestRun: QuickAddRun | null = null) =>
   mockServer.use(
     http.get('*/admin/suppliers/:id/service-groups', () => HttpResponse.json(listing(groups, latestRun))),
-  );
-
-/** Answers the list of active shop price rules with `count` rows: none locks the shop choice, one or more leave it open. */
-const stubRules = (count: number) =>
-  mockServer.use(
-    http.get('*/admin/retail-price-rules', () =>
-      HttpResponse.json(
-        Array.from({ length: count }, (_, index) => ({ id: index + 1 })),
-        { headers: { 'x-total-count': String(count) } },
-      ),
-    ),
   );
 
 /** Answers the start with `started` and every read of the run with `later`; `sent.body` keeps what the start was sent. */
@@ -215,7 +205,6 @@ describe('the groups', () => {
 
 describe('what Add sends', () => {
   it('starts a run for the picked groups only, never for the whole supplier while a group of another kind could be left out', async () => {
-    stubRules(0);
     stubGroups([group('imei', 'Apple', 12), group('server', 'Credits', 4)]);
     const sent: { body?: unknown } = {};
     stubRun(sent, run({ total: 12 }), run({ status: 'succeeded', total: 12, processed: 12, created: 12 }));
@@ -229,7 +218,6 @@ describe('what Add sends', () => {
   });
 
   it('sends the scope all when the supplier has nothing else to add', async () => {
-    stubRules(0);
     stubGroups([group('imei', 'Apple', 12), group('imei', 'Samsung', 5)]);
     const sent: { body?: unknown } = {};
     stubRun(sent, run({ total: 17 }), run({ status: 'succeeded', total: 17, processed: 17, created: 17 }));
@@ -240,74 +228,32 @@ describe('what Add sends', () => {
     await waitFor(() => expect(sent.body).toEqual({ scope: 'all' }));
   });
 
-  it('sends the status of Inactive, and locks the shop choice with the reason', async () => {
-    stubRules(1);
+  it('sends the status of Inactive, and says what it does', async () => {
     stubGroups([group('imei', 'Apple', 12)]);
     const sent: { body?: unknown } = {};
     stubRun(sent, run({ total: 12 }), run({ status: 'succeeded', total: 12, processed: 12, created: 12 }));
     const user = userEvent.setup();
     const table = await openGroups(user);
     await user.click(screen.getByRole('switch', { name: 'Status' }));
-    const shop = screen.getByRole('switch', { name: 'Put on the shop' });
-    expect(shop).toBeDisabled();
-    expect(shop).toHaveAttribute('title', 'Services added switched off cannot go on the shop.');
+    expect(screen.getByText(/Inactive services are created switched off/)).toBeInTheDocument();
     await user.click(table.getByRole('checkbox', { name: 'Select Apple' }));
     await user.click(addButton());
     await waitFor(() => expect(sent.body).toEqual({ scope: 'all', serviceStatus: 'disabled' }));
   });
 
-  it('puts what it adds on the shop when the rule is active and the choice is Yes (its default)', async () => {
-    stubRules(1);
+  it('never sends a publish key: the server puts the active services on the shop by itself', async () => {
     stubGroups([group('imei', 'Apple', 12)]);
     const sent: { body?: unknown } = {};
     stubRun(sent, run({ total: 12 }), run({ status: 'succeeded', total: 12, processed: 12, created: 12 }));
     const user = userEvent.setup();
     const table = await openGroups(user);
-    await waitFor(() =>
-      expect(screen.getByRole('switch', { name: 'Put on the shop' })).toHaveAttribute('aria-checked', 'true'),
-    );
     await user.click(table.getByRole('checkbox', { name: 'Select Apple' }));
     await user.click(addButton());
-    await waitFor(() => expect(sent.body).toEqual({ scope: 'all', publish: { listed: true } }));
-  });
-
-  it('locks the shop choice with the reason and a link when no shop price rule is active', async () => {
-    stubRules(0);
-    stubGroups([group('imei', 'Apple', 12)]);
-    const user = userEvent.setup();
-    await openGroups(user);
-    const shop = screen.getByRole('switch', { name: 'Put on the shop' });
-    await waitFor(() => expect(shop).toBeDisabled());
-    expect(shop).toHaveAttribute('aria-checked', 'false');
-    expect(shop).toHaveAttribute(
-      'title',
-      'No shop price rule is active. Make one first, then put them on the shop.',
-    );
-    // The review list below the groups has the same link, so the one that sits with the reason is found through the reason.
-    const reason = screen.getByText(
-      'No shop price rule is active. Make one first, then put them on the shop.',
-    );
-    expect(within(reason).getByRole('link', { name: 'Open the shop price rules' })).toHaveAttribute(
-      'href',
-      '/products?view=rules&tab=shop',
-    );
-  });
-
-  it('locks the shop choice for a role that may not publish', async () => {
-    stubRules(1);
-    stubGroups([group('imei', 'Apple', 12)]);
-    const user = userEvent.setup();
-    await openForm({
-      permissions: ['suppliers:read', 'catalog:create', 'catalog:read', 'pricing:read', 'storefront:read'],
-    });
-    await chooseSupplier(user, 'Nordic GSM');
-    const shop = await screen.findByRole('switch', { name: 'Put on the shop' });
-    expect(shop).toBeDisabled();
-    expect(shop).toHaveAttribute('title', 'You need the storefront:publish permission');
+    await waitFor(() => expect(sent.body).toEqual({ scope: 'all' }));
+    expect(sent.body).not.toHaveProperty('publish');
   });
 
   it('asks for a tick box above 500 services and does not start before it', async () => {
-    stubRules(0);
     stubGroups([group('imei', 'Bulk', 600), group('imei', 'Other', 5)]);
     const sent: { body?: unknown } = {};
     stubRun(
@@ -339,8 +285,7 @@ describe('what Add sends', () => {
 });
 
 describe('the run', () => {
-  it('shows the progress and the result in place and tells the host once, with no ids', async () => {
-    stubRules(0);
+  it('says in a toast that it started, and in another when it ended, with no progress section; the host is told once, with no ids', async () => {
     stubGroups([group('imei', 'Apple', 12)]);
     const sent: { body?: unknown } = {};
     stubRun(sent, run({ total: 12 }), run({ status: 'succeeded', total: 12, processed: 12, created: 12 }));
@@ -348,19 +293,75 @@ describe('the run', () => {
     const table = await openGroups(user);
     await user.click(table.getByRole('checkbox', { name: 'Select Apple' }));
     await user.click(addButton());
-    const progress = within(await screen.findByRole('region', { name: 'Progress' }));
-    expect(await progress.findByText('12 services added')).toBeInTheDocument();
-    expect(progress.getByRole('link', { name: 'See them in All' })).toHaveAttribute(
-      'href',
-      '/products?view=all&type=imei',
-    );
+    expect(await toasts().findByText('Adding 12 services in the background')).toBeInTheDocument();
+    expect(await toasts().findByText('12 services added', {}, { timeout: 10_000 })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('told')).toHaveTextContent('Told 1 time(s): []'));
-    // No dialog and no steps: the whole add happens in the form.
+    // The run is not drawn in the form: no Progress section, no counts, no link to All. No dialog either.
+    expect(screen.queryByRole('region', { name: 'Progress' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Progress')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'See them in All' })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('counts the services in the start toast with the server’s own number', async () => {
+    stubGroups([group('imei', 'Apple', 1)]);
+    stubRun({}, run({ total: 1 }), run({ status: 'succeeded', total: 1, processed: 1, created: 1 }));
+    const user = userEvent.setup();
+    const table = await openGroups(user);
+    await user.click(table.getByRole('checkbox', { name: 'Select Apple' }));
+    await user.click(addButton());
+    expect(await toasts().findByText('Adding 1 service in the background')).toBeInTheDocument();
+    expect(await toasts().findByText('1 service added', {}, { timeout: 10_000 })).toBeInTheDocument();
+  });
+
+  it('says in the end toast what the run left out, from the server’s own counts', async () => {
+    stubGroups([group('imei', 'Apple', 12)]);
+    stubRun(
+      {},
+      run({ total: 12 }),
+      run({ status: 'succeeded', total: 12, processed: 12, created: 9, skipped: 2, failed: 1 }),
+    );
+    const user = userEvent.setup();
+    const table = await openGroups(user);
+    await user.click(table.getByRole('checkbox', { name: 'Select Apple' }));
+    await user.click(addButton());
+    expect(await toasts().findByText('9 services added', {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(toasts().getByText(/2 skipped/)).toBeInTheDocument();
+    expect(toasts().getByText(/1 could not be added/)).toBeInTheDocument();
+  });
+
+  it('says the server’s words in the end toast when the run failed', async () => {
+    stubGroups([group('imei', 'Apple', 12)]);
+    stubRun(
+      {},
+      run({ total: 12 }),
+      run({
+        status: 'failed',
+        total: 12,
+        processed: 5,
+        created: 5,
+        error: 'The supplier stopped answering. Start it again: it continues with what is left.',
+      }),
+    );
+    const user = userEvent.setup();
+    const table = await openGroups(user);
+    await user.click(table.getByRole('checkbox', { name: 'Select Apple' }));
+    await user.click(addButton());
+    expect(
+      await toasts().findByText(
+        'The supplier stopped answering. Start it again: it continues with what is left.',
+        {},
+        { timeout: 10_000 },
+      ),
+    ).toBeInTheDocument();
+    expect(toasts().getByText('5 services added before it stopped.')).toBeInTheDocument();
+    // The failure is the toast's: the form keeps no error line of its own for a run that failed after it started.
+    expect(
+      screen.getAllByText('The supplier stopped answering. Start it again: it continues with what is left.'),
+    ).toHaveLength(1);
+  });
+
   it('shows the server’s words for a refused start and keeps the picks', async () => {
-    stubRules(0);
     stubGroups([group('imei', 'Apple', 12)]);
     mockServer.use(
       http.post('*/admin/suppliers/:id/quick-add', () =>
@@ -379,22 +380,43 @@ describe('the run', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Nothing to add: every service in this scope');
     expect(table.getByRole('checkbox', { name: 'Select Apple' })).toBeChecked();
     expect(screen.getByTestId('told')).toHaveTextContent('Told nothing');
+    // A refusal is the error line, not a start toast.
+    expect(toasts().queryByText(/in the background/)).not.toBeInTheDocument();
   });
 
-  it('shows a run of the supplier that is going at once, and keeps Add locked until it ends', async () => {
+  it('follows a run of the supplier that is going at once, keeps Add locked, and says when it ended', async () => {
     const going = run({ status: 'running', total: 10, processed: 3, created: 3 });
     stubGroups([group('imei', 'Apple', 12)], going);
-    mockServer.use(http.get('*/admin/suppliers/:id/quick-add/:runId', () => HttpResponse.json(going)));
+    // The first read says it is still going; the next ones say it ended.
+    let reads = 0;
+    mockServer.use(
+      http.get('*/admin/suppliers/:id/quick-add/:runId', () => {
+        reads += 1;
+        return HttpResponse.json(
+          reads < 2
+            ? going
+            : run({
+                status: 'succeeded',
+                total: 10,
+                processed: 10,
+                created: 10,
+                finishedAt: new Date().toISOString(),
+              }),
+        );
+      }),
+    );
     const user = userEvent.setup();
     await openGroups(user);
-    const progress = within(await screen.findByRole('region', { name: 'Progress' }));
-    expect(await progress.findByText('3 of 10 services, 3 added')).toBeInTheDocument();
-    expect(addButton()).toBeDisabled();
+    await waitFor(() => expect(addButton()).toBeDisabled());
     expect(addButton()).toHaveAttribute('title', 'A quick add for this supplier is already running.');
+    // It was not started here: no start toast, and nothing about it is drawn in the form while it goes.
+    expect(toasts().queryByText(/in the background/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Progress' })).not.toBeInTheDocument();
+    expect(await toasts().findByText('10 services added', {}, { timeout: 15_000 })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('told')).toHaveTextContent('Told 1 time(s): []'));
   });
 
   it('shows the run that is going instead of a start the server refused because of it', async () => {
-    stubRules(0);
     const going = run({ status: 'running', total: 10, processed: 4, created: 4 });
     // The first answer has no run; once the start was refused the supplier has one.
     let refused = false;
@@ -417,7 +439,74 @@ describe('the run', () => {
     const table = await openGroups(user);
     await user.click(table.getByRole('checkbox', { name: 'Select Apple' }));
     await user.click(addButton());
-    expect(await screen.findByText('4 of 10 services, 4 added')).toBeInTheDocument();
-    expect(addButton()).toHaveAttribute('title', 'A quick add for this supplier is already running.');
+    await waitFor(() =>
+      expect(addButton()).toHaveAttribute('title', 'A quick add for this supplier is already running.'),
+    );
+    // The run is followed instead of the refusal being shown as an error.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('what the form no longer draws (decision 047)', () => {
+  it('has no notes list, no last-run line and no Put on the shop row, whatever the supplier’s last run was', async () => {
+    const earlier = run({
+      status: 'succeeded',
+      total: 8,
+      processed: 8,
+      created: 8,
+      finishedAt: new Date().toISOString(),
+    });
+    stubGroups([group('imei', 'Apple', 12)], earlier);
+    const user = userEvent.setup();
+    await openGroups(user);
+    expect(screen.queryByRole('list', { name: 'What adding them does' })).not.toBeInTheDocument();
+    for (const note of [
+      /Price for merchants/,
+      /Shop price:/,
+      /Order fields and quantities/,
+      /Services already in the console/,
+    ]) {
+      expect(screen.queryByText(note)).not.toBeInTheDocument();
+    }
+    expect(screen.queryByText(/Last quick add/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Put on the shop')).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Put on the shop' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Open the shop price rules' })).not.toBeInTheDocument();
+    // Nor does a run that ended earlier come back as a result: only a run that is going is followed.
+    expect(screen.queryByRole('region', { name: 'Progress' })).not.toBeInTheDocument();
+    expect(addButton()).toHaveAttribute('title', 'Pick at least one group.');
+  });
+
+  it('does not ask for the shop price rules, and works for a role without pricing or storefront permissions', async () => {
+    stubGroups([group('imei', 'Apple', 12)]);
+    const asked: string[] = [];
+    mockServer.use(
+      http.get('*/admin/retail-price-rules', ({ request }) => {
+        asked.push(request.url);
+        return HttpResponse.json([]);
+      }),
+    );
+    const user = userEvent.setup();
+    await openForm({ permissions: ['suppliers:read', 'catalog:create', 'catalog:read'] });
+    await chooseSupplier(user, 'Nordic GSM');
+    const table = within(await screen.findByRole('table', { name: 'Supplier groups' }));
+    await user.click(table.getByRole('checkbox', { name: 'Select Apple' }));
+    expect(addButton()).toBeEnabled();
+    expect(asked).toEqual([]);
+  });
+});
+
+describe('a fixed way', () => {
+  it('draws no Add switch and goes straight to the groups of the supplier it was given', async () => {
+    stubGroups([group('imei', 'Apple', 12)]);
+    await openForm({ way: 'groups', initial: { supplierId: 1 } });
+    expect(await screen.findByRole('table', { name: 'Supplier groups' })).toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Add' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Supplier services' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the Add switch when the way is left open, as the Product / Services page does', async () => {
+    await openForm();
+    expect(screen.getByRole('switch', { name: 'Add' })).toBeInTheDocument();
   });
 });

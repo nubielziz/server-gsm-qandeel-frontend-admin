@@ -1,4 +1,4 @@
-// Tests for the two rows of links of the Suppliers page (decision 046): the strip of suppliers and the row of views.
+// Tests for the two rows of links of the Suppliers page (decisions 046 and 047): the strip of suppliers and the row of views.
 import { describe, expect, it } from 'vitest';
 import type { Supplier } from '../types';
 import { currentTab, supplierTabs, supplierViewLinks } from './suppliersNav';
@@ -21,12 +21,13 @@ describe('supplierTabs', () => {
 });
 
 describe('supplierViewLinks', () => {
-  it('keeps the supplier on the strip in every link, and marks +Add Supplier', () => {
+  it('keeps the supplier on the strip in every link, and marks the three that add something with a plus', () => {
     expect(supplierViewLinks(SUPPLIERS_VIEW_SPECS, 2)).toEqual([
       { id: 'add', label: 'Add Supplier', to: '/suppliers?supplier=2&view=add', add: true },
       { id: 'health', label: 'Health & API Log', to: '/suppliers?supplier=2&view=health' },
       { id: 'connection', label: 'Connection', to: '/suppliers?supplier=2&view=connection' },
-      { id: 'services', label: 'Add Services', to: '/suppliers?supplier=2&view=services' },
+      { id: 'services', label: 'Add Services', to: '/suppliers?supplier=2&view=services', add: true },
+      { id: 'groups', label: 'Add Group', to: '/suppliers?supplier=2&view=groups', add: true },
     ]);
   });
 

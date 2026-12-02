@@ -1,13 +1,11 @@
 // Builds the mock stores from the demo's own seed (`S.services`, `S.retail`, `S.listings`, `S.orders`, `S.pages`, `S.legal`,
-// `S.help`), mapped to the API's shapes. The demo has no page text, answers or legal text, so short texts are made up, and it has no
+// `S.help`), mapped to the API's shapes. Every seeded shop price is a typed one: there are no shop price rules (decision 047). The demo has no page text, answers or legal text, so short texts are made up, and it has no
 // draft legal version, so one is added (a Refund policy v1.5) for the Publish button to work on. Its landing pages and TAC catalogue
 // (`S.landing`, `S.tac`) were retired (decision 025) and are not read.
 import { Collection } from '@/mocks/db';
 import { demoNumericId, demoRows, toIso, type DemoState } from '@/mocks/seed';
 import type { ContentPage, HelpArticle, LegalDocument, PageKind, PageStatus } from '../types';
 import { buildBannerStore } from './bannerSeed';
-import { buildPricingStores } from './pricingSeed';
-import { buildPublishStores } from './publishSeed';
 import { buildSearchStores } from './searchSeed';
 import type { MockListing, MockSales, MockService, Stores } from './types';
 
@@ -57,11 +55,8 @@ function listingStores(state: DemoState, now: number) {
   const services = new Map<number, MockService>();
   const retail = new Map<number, number>();
   const prices = (state.retail ?? {}) as Record<string, number>;
-  // The services mock numbers the categories by first appearance; the retail pricing rules point at the same ids.
-  const categoryIds = new Map<string, number>();
   for (const s of demoRows<DemoService>(state, 'services')) {
     const id = demoNumericId(s.id);
-    if (!categoryIds.has(s.category)) categoryIds.set(s.category, categoryIds.size + 1);
     services.set(id, {
       id,
       name: s.name,
@@ -69,14 +64,9 @@ function listingStores(state: DemoState, now: number) {
       status: s.status,
       basePrice: s.price,
       cost: s.cost,
-      type: s.type.toLowerCase() as MockService['type'],
-      categoryId: categoryIds.get(s.category) ?? 0,
     });
     if (prices[s.code]) retail.set(id, prices[s.code]);
   }
-  const categories = new Map<number, string>(
-    [...categoryIds].map(([name, id]): [number, string] => [id, name]),
-  );
   const listings = new Collection<MockListing>(
     demoRows<DemoListing>(state, 'listings').map((l, index) => ({
       id: index + 1,
@@ -109,7 +99,7 @@ function listingStores(state: DemoState, now: number) {
     const was = sales.get(id) ?? { orders: 0, revenue: 0 };
     sales.set(id, { orders: was.orders + 1, revenue: was.revenue + o.price });
   }
-  return { services, retail, listings, sales, categories };
+  return { services, retail, listings, sales };
 }
 
 const bodyFor = (title: string) => `# ${title}\n\nText for ${title} goes here.`;
@@ -180,7 +170,7 @@ function helpRows(state: DemoState, now: number): HelpArticle[] {
 /** The stores for a fresh demo state. */
 export function buildStores(state: DemoState): Stores {
   const now = Date.now();
-  const { services, retail, listings, sales, categories } = listingStores(state, now);
+  const { services, retail, listings, sales } = listingStores(state, now);
   return {
     listings,
     services,
@@ -191,12 +181,7 @@ export function buildStores(state: DemoState): Stores {
     banners: buildBannerStore(now),
     legal: new Collection(legalRows(state, now)),
     search: buildSearchStores(now),
-    pricing: buildPricingStores(services, categories, now),
-    publish: buildPublishStores(
-      services,
-      categories,
-      listings.list().map((listing) => listing.serviceId),
-      now,
-    ),
+    failures: new Map(),
+    clearance: new Set(),
   };
 }

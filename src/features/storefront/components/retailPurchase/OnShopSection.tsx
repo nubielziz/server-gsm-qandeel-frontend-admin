@@ -1,7 +1,6 @@
-// OnShopSection: the "On the shop" section of the Retail Purchase part: whether the service is on the shop, the one shop switch of the
-// services feature (it arrives as `switchSlot`), why the service cannot go on the shop, and the publish that failed. Nothing is saved
-// here: the switch acts at once. Every word of a reason is the server's.
-import type { ReactNode } from 'react';
+// OnShopSection: the "On the shop" section of the Retail Purchase part: whether the service is on the shop, why it cannot go on the shop, and
+// the automatic publish that did not put it there. There is no switch: switching the service on puts it on the shop (decision 047). Every
+// word of a reason is the server's.
 import { FormRow, Icon, SectionHeading, StatusSquare, ReadValue } from '@/components/ui';
 import type { Id } from '@/lib/api';
 import { fmtDate } from '@/lib/format';
@@ -17,24 +16,22 @@ export interface OnShopSectionProps {
   isListed?: boolean;
   shopBlocked?: string | null;
   publishFailure?: ShopPublishFailure | null;
-  switchSlot?: ReactNode;
 }
 
-/** The words of the state: no shop page yet, a page that is on, or a page that is off; nothing while it is not known yet. */
+/** The words of the state: "On the shop" or "Not on the shop"; nothing while a shop page is still being read. */
 function stateWord(listingId: Id | null, listed: boolean | undefined): string | null {
-  if (listingId === null) return 'Not on the shop yet';
+  if (listingId === null) return 'Not on the shop';
   if (listed === undefined) return null;
   return listed ? 'On the shop' : 'Not on the shop';
 }
 
-/** The state with a square, the switch, the server's reasons and the failed publish. */
+/** The state with a square, the server's reasons and the failed publish. */
 export function OnShopSection({
   listingId,
   listing,
   isListed,
   shopBlocked,
   publishFailure,
-  switchSlot,
 }: OnShopSectionProps) {
   const listed = isListed ?? listing?.isListed;
   const word = stateWord(listingId, listed);
@@ -60,7 +57,6 @@ export function OnShopSection({
           </p>
         )}
       </FormRow>
-      {switchSlot && <FormRow label="Shop switch">{switchSlot}</FormRow>}
       {publishFailure && (
         <FormRow label="Last publish">
           <PublishFailureRow failure={publishFailure} />

@@ -4,7 +4,6 @@ import {
   clearView,
   hasActiveFilters,
   HELP_VIEW,
-  PUBLISH_ITEMS_VIEW,
   parseView,
   resetView,
   toRefineFilters,
@@ -89,13 +88,13 @@ describe('hasActiveFilters and clearView', () => {
 
 describe('resetView', () => {
   it('puts the search, the filters, the page and the sort back and keeps only the rest of the address', () => {
-    const base = params('tab=publish&run=5&q=att&state=review&page=2&sort=cost&dir=desc');
-    expect(resetView(base, PUBLISH_ITEMS_VIEW).toString()).toBe('tab=publish&run=5');
-    expect(parseView(resetView(base, PUBLISH_ITEMS_VIEW), PUBLISH_ITEMS_VIEW)).toEqual({
+    const base = params('tab=content&q=att&kind=blog&page=2&sort=title&dir=asc');
+    expect(resetView(base, FILTERED_VIEW).toString()).toBe('tab=content');
+    expect(parseView(resetView(base, FILTERED_VIEW), FILTERED_VIEW)).toEqual({
       q: '',
       page: 1,
-      sort: PUBLISH_ITEMS_VIEW.defaultSort,
-      filters: { result: '', state: '', included: '', flag: '', brandKind: '' },
+      sort: FILTERED_VIEW.defaultSort,
+      filters: { kind: '' },
     });
   });
 });

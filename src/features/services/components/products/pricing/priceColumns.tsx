@@ -2,7 +2,9 @@
 // in the list skin. Every figure is the server's (the console prints it); the boxes are the base price, the shop price and the fixed price
 // of each group. "Display Enable/Disable Service" puts a box before each service name (no column of its own), "Set Order" adds the Order column.
 import { ButtonLink, cx, Icon, type DataTableColumn } from '@/components/ui';
+import { lossWords } from '@/features/storefront';
 import type { Id } from '@/lib/api';
+import { money } from '@/lib/format';
 import { moneyInput } from '../../../lib/money';
 import {
   apiMark,
@@ -50,8 +52,13 @@ export type GridColumnsInput = {
 
 const SHADED = 'bg-sunken/50';
 
-/** The word staff read under a shop price. The server sends `rule` or `manual`; a price a person typed reads "typed", as on the shop part. */
-const SOURCE_WORD: Readonly<Record<GridRetailSource, string>> = { rule: 'rule', manual: 'typed' };
+/** The word staff read under a shop price. The server sends `manual` (a price a person typed) and it reads "typed", as on the shop part. */
+const SOURCE_WORD: Readonly<Record<GridRetailSource, string>> = { manual: 'typed' };
+
+/** What a shop price box with nothing typed says: the shop sells at the cost (the server's effective cost), or cannot sell with no cost. */
+function emptyShopPrice(cost: string | null): string {
+  return cost === null ? 'Empty: no cost, so not sold' : `Empty: sold at the cost (${money(cost)})`;
+}
 
 /** What the read-only Purchase Cost box says when the cost is not its own: the supplier connection sets it (see the API price). */
 const COST_FROM_SUPPLIER = 'The cost comes from the supplier connection: see the API price';
@@ -66,6 +73,11 @@ export function priceColumns(input: GridColumnsInput): DataTableColumn<PriceGrid
     changed: edits[row.id]?.[cell] !== undefined,
     lock,
     placeholder,
+    // While the service's clearance switch is on, a typed or saved price under the cost shows its loss in red.
+    loss:
+      row.allowBelowCost && row.cost !== null
+        ? lossWords(shownText(row, edits[row.id], cell), row.cost)
+        : null,
     note: notes[row.id]?.[cell],
     noteId: noteId(row.id, cell),
     onChange: (text: string) => input.onCell(row, cell, text),
@@ -198,9 +210,9 @@ export function priceColumns(input: GridColumnsInput): DataTableColumn<PriceGrid
       label: 'Retail Price [USD]',
       className: SHADED,
       render: (row) => (
-        <PriceBox {...box(row, 'retail', input.rankLock, 'Shop price', 'None')}>
+        <PriceBox {...box(row, 'retail', input.rankLock, 'Shop price', 'Empty')}>
           {row.retailPrice === null ? (
-            <span className="cell-sub">Not on the shop</span>
+            <span className="cell-sub whitespace-normal">{emptyShopPrice(row.cost)}</span>
           ) : (
             <span className="cell-sub flex gap-1.5">
               <span>{row.retailPriceSource === null ? '' : SOURCE_WORD[row.retailPriceSource]}</span>

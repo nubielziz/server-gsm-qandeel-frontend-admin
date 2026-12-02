@@ -1,5 +1,5 @@
 // One page of the All view: the services of a kind that match the address, sorted and counted by the server. The key starts with the
-// shared rows key, so a change made elsewhere (a listing switched, a publish run applied, a supplier link saved) refreshes the page.
+// shared rows key, so a change made elsewhere (a listing switched, a shop price saved, a supplier link saved) refreshes the page.
 // The previous page stays on screen while the next one loads, so the table does not blink between pages and filters.
 import { keepPreviousData } from '@tanstack/react-query';
 import type { ServiceType } from '@/lib/serviceTypes';

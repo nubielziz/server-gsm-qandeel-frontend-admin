@@ -10,6 +10,8 @@ import {
   parsePart,
   parseRecordId,
   productsPath,
+  requestedView,
+  RETIRED_VIEWS,
   RULES_TABS,
   SERVICE_PARTS,
 } from './productsPath';
@@ -59,12 +61,10 @@ describe('productsPath', () => {
     expect(productsPath({ view: 'all', page: 2 })).toBe('/products?view=all&page=2');
   });
 
-  it('writes the quick filter of the list, and the shop price rules’ every-change list', () => {
+  it('writes the quick filter of the list', () => {
     expect(productsPath({ view: 'all', show: 'offshop' })).toBe('/products?view=all&show=offshop');
     expect(productsPath({ view: 'all', show: 'disabled' })).toBe('/products?view=all&show=disabled');
-    expect(productsPath({ view: 'rules', tab: 'shop', show: 'all' })).toBe(
-      '/products?view=rules&tab=shop&show=all',
-    );
+    expect(productsPath({ view: 'all', show: 'attention' })).toBe('/products?view=all&show=attention');
   });
 
   it('names one service and a part of it', () => {
@@ -84,9 +84,8 @@ describe('productsPath', () => {
     expect(productsPath({ view: 'add', from: 'services' })).toBe('/products?view=add&from=services');
   });
 
-  it('names a publish run, and a tab of the price rules', () => {
-    expect(productsPath({ view: 'publish' })).toBe('/products?view=publish');
-    expect(productsPath({ view: 'publish', run: 12 })).toBe('/products?view=publish&run=12');
+  it('names a tab of the price rules, and has only the two the page has', () => {
+    expect([...RULES_TABS]).toEqual(['merchant', 'check']);
     for (const tab of RULES_TABS)
       expect(productsPath({ view: 'rules', tab })).toBe(`/products?view=rules&tab=${tab}`);
   });
@@ -110,8 +109,28 @@ describe('parseKind', () => {
 describe('isProductsView', () => {
   it('knows the views of the page and nothing else', () => {
     for (const view of PRODUCTS_VIEWS) expect(isProductsView(view)).toBe(true);
-    for (const raw of [null, '', 'settings', 'table', 'ALL', 'edit '])
+    for (const raw of [null, '', 'settings', 'table', 'ALL', 'edit ', 'publish'])
       expect(isProductsView(raw)).toBe(false);
+  });
+
+  it('has no Shop Publish view: it is gone (decision 047)', () => {
+    expect([...PRODUCTS_VIEWS]).not.toContain('publish');
+  });
+});
+
+describe('requestedView', () => {
+  it('reads a view of the page as it is', () => {
+    for (const view of PRODUCTS_VIEWS) expect(requestedView(view)).toBe(view);
+  });
+
+  it('turns the retired Shop Publish view into All, so its old addresses land there', () => {
+    expect(RETIRED_VIEWS).toEqual({ publish: 'all' });
+    expect(requestedView('publish')).toBe('all');
+  });
+
+  it('answers null for anything else, including names that only look like object keys', () => {
+    for (const raw of [null, '', 'settings', 'ALL', 'toString', 'constructor', '__proto__'])
+      expect(requestedView(raw)).toBeNull();
   });
 });
 

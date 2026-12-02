@@ -49,6 +49,7 @@ const SERVICE: Service = {
   floorPrice: '4.4500',
   marginPct: '28.5714',
   belowFloor: false,
+  allowBelowCost: false,
   slaMinutes: 180,
   minQty: 1,
   maxQty: 1,

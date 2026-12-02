@@ -1,5 +1,5 @@
 // The two rows of links of the Product / Services page, as data: the strip of kinds (IMEI Service, Server Service, …) and the row of views
-// (All | Pricing | +Add Service | Group | +Add Group, a divider, Price Rules | Shop Publish | Inventory). Pure, so each rule is a test row;
+// (All | Pricing | +Add Service | Group | +Add Group, a divider, Price Rules | Inventory). Pure, so each rule is a test row;
 // the page hands the items to the kit's `StripTabs` and `ViewLinks`. Every address is written by `productsPath`.
 import { SERVICE_TYPES, TYPE_LABEL, type ServiceType } from '@/lib/serviceTypes';
 import type { ProductsViewSpec } from '../components/products/types';

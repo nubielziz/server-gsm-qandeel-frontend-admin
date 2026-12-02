@@ -14,13 +14,7 @@ const EXPECTED: [name: string, label: string, group: string, icon: string, permi
     // No demo page (feature 23, backend addition): campaigns and their detail.
     ['notifications', 'Notifications', 'Operations', 'bell', 'broadcasts:read'],
     // The one Product / Services page: any view's read permission opens it (the services manifest).
-    [
-      'products',
-      'Product / Services',
-      'Catalog',
-      'tag',
-      ['catalog:read', 'pricing:read', 'inventory:read', 'storefront:read'],
-    ],
+    ['products', 'Product / Services', 'Catalog', 'tag', ['catalog:read', 'pricing:read', 'inventory:read']],
     ['suppliers', 'Suppliers', 'Catalog', 'server', 'suppliers:read'],
     // One Money page in the place of Finance and Refunds & disputes (decision 026): any one of the read permissions of its views opens it (the money manifest).
     [

@@ -13,10 +13,17 @@ export const round = (value: number, decimals = 2): number =>
 /** The cost the service uses: the larger of its own cost and the supplier's (the server's `recomputeEffectiveCost`). */
 export const costOf = (service: MockService): number => Math.max(service.ownCost, service.cost);
 
-/** The lowest price the server accepts: the cost used, or 0.0001 for a service with no cost (decision 081). */
+/** The least amount a price can be: what the floor is while the clearance switch is on (decision 083, point 3). */
+export const LEAST_PRICE = 0.0001;
+
+/**
+ * The lowest price the server accepts: the cost used, or 0.0001 for a service with no cost (decision 081). While the service's clearance
+ * switch is on (`allowBelowCost`) it is 0.0001 whatever the cost: a price under the cost is saved and the resolver does not lift it.
+ */
 export const floorOf = (service: MockService): number => {
+  if (service.allowBelowCost) return LEAST_PRICE;
   const cost = costOf(service);
-  return cost > 0 ? cost : 0.0001;
+  return cost > 0 ? cost : LEAST_PRICE;
 };
 
 /** True when the price is under the floor (a tiny margin only absorbs float noise: equal is accepted). */

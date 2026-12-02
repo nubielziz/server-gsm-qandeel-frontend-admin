@@ -1,5 +1,5 @@
-// Tests for the Retail Purchase part's "On the shop" and "Shop page" sections: what it says for a service with no shop page (the reason, a failed
-// publish and the way to its run), a role that may not read the shop, and for a service with a shop page the listing read by id, its form
+// Tests for the Retail Purchase part's "On the shop" and "Shop page" sections: what it says for a service with no shop page (the reason and a
+// failed publish in words, no switch and no link to a run), a role that may not read the shop, and for a service with a shop page the listing read by id, its form
 // in label-left rows saved in place, the server's refusals, the permission of the controls and the unsaved-changes report. A host stands in
 // for the edit view. They run against the dev mock API.
 import { screen, waitFor, within } from '@testing-library/react';
@@ -11,7 +11,6 @@ import { mockServer } from '@/mocks/node';
 import { problem } from '@/mocks/problem';
 import { setupMockApi, signInAs } from '@/test/renderApp';
 import { getListing, updateListing } from '../api';
-import { storefrontPublishPath } from '../lib/paths';
 import { ATT, ATT_SERVICE, ELSEWHERE } from '../test/RetailHost';
 import { listingRequests, openRetail, rowOf, sentTo } from '../test/retailPurchase';
 
@@ -26,12 +25,13 @@ const SAVE = { name: 'Save shop page' };
 const titleField = () => screen.findByRole('textbox', { name: 'Public title' });
 
 describe('a service with no shop page', () => {
-  it('says so, keeps the switch, gives the reason it cannot go on the shop and has no form', async () => {
+  it('says it is not on the shop, has no switch, gives the reason it cannot go on the shop and has no form', async () => {
     const requests = await openRetail({ listingId: null, isListed: false, shopBlocked: 'b2b_only' });
     const part = within(await screen.findByRole('region', { name: `Retail purchase of ${ATT}` }));
-    expect(part.getByRole('img', { name: 'Not on the shop yet' })).toBeInTheDocument();
-    expect(part.getByText('Not on the shop yet')).toBeInTheDocument();
-    expect(part.getByRole('button', { name: 'Shop switch' })).toBeInTheDocument();
+    expect(part.getByRole('img', { name: 'Not on the shop' })).toBeInTheDocument();
+    expect(part.getByText('Not on the shop')).toBeInTheDocument();
+    expect(part.queryByRole('button', { name: 'Shop switch' })).not.toBeInTheDocument();
+    expect(part.queryByText('Shop switch')).not.toBeInTheDocument();
     expect(
       part.getByText('It cannot go on the shop now: its category is closed to the public.'),
     ).toBeInTheDocument();
@@ -53,33 +53,47 @@ describe('a service with no shop page', () => {
 
   it('says nothing about a reason when there is none', async () => {
     await openRetail({ listingId: null, isListed: false, shopBlocked: null });
-    expect(await screen.findByText('Not on the shop yet')).toBeInTheDocument();
+    expect(await screen.findByText('Not on the shop')).toBeInTheDocument();
     expect(screen.queryByText(/It cannot go on the shop now/)).not.toBeInTheDocument();
   });
 
-  it('shows a failed publish in the words of the publish screens, with its date and a link to the run', async () => {
+  it('says an empty shop price sells at the cost, and shows a typed one as typed by staff', async () => {
+    await openRetail({ listingId: null, isListed: false, retailPrice: null, cost: '13.5000' });
+    expect(await screen.findByText('Empty: sold at the cost ($13.50)')).toBeInTheDocument();
+    expect(screen.queryByText('Typed by staff')).not.toBeInTheDocument();
+  });
+
+  it('shows a typed shop price of a service with no shop page, read-only', async () => {
+    await openRetail({
+      listingId: null,
+      isListed: false,
+      retailPrice: '25.9900',
+      retailPriceSource: 'manual',
+    });
+    expect(await screen.findByText('$25.99')).toBeInTheDocument();
+    expect(screen.getByText('Typed by staff')).toBeInTheDocument();
+    expect(screen.queryByText(/sold at the cost/)).not.toBeInTheDocument();
+  });
+
+  it('shows a failed publish with the reason in words and its date, and no link to a run', async () => {
     await openRetail({
       listingId: null,
       isListed: false,
       publishFailure: {
         runId: 3,
-        reason: 'cost_moved',
-        detail: 'The cost moved from $9.80 to $15.10, more than the rule allows.',
+        reason: 'no_cost',
+        detail: 'Type a shop price or set a cost.',
         at: FAILED_AT,
       },
     });
     const failure = within(await screen.findByRole('group', { name: 'Failed publish' }));
-    expect(failure.getByText('Refused')).toBeInTheDocument();
+    expect(failure.getByText('Not put on the shop')).toBeInTheDocument();
     expect(failure.getByText(fmtDate(FAILED_AT))).toBeInTheDocument();
     expect(
-      failure.getByText(
-        'The cost changed a lot since the preview. The cost moved from $9.80 to $15.10, more than the rule allows.',
-      ),
+      failure.getByText('It was not put on the shop because its cost is zero and no shop price is typed.'),
     ).toBeInTheDocument();
-    expect(failure.getByRole('link', { name: 'See publish run 3' })).toHaveAttribute(
-      'href',
-      storefrontPublishPath(3),
-    );
+    expect(failure.getByText('Type a shop price or set a cost.')).toBeInTheDocument();
+    expect(failure.queryByRole('link')).not.toBeInTheDocument();
     expect(screen.getByText('Last publish')).toBeInTheDocument();
   });
 
@@ -89,31 +103,27 @@ describe('a service with no shop page', () => {
       publishFailure: { runId: 9, reason: 'something_new', detail: null, at: FAILED_AT },
     });
     const failure = within(await screen.findByRole('group', { name: 'Failed publish' }));
-    expect(failure.getByText('Something_new.')).toBeInTheDocument();
+    expect(failure.getByText('It was not put on the shop because something_new.')).toBeInTheDocument();
   });
 });
 
 describe('a role that may not read the shop', () => {
-  it('gets one line and no switch, and nothing of the shop is read', async () => {
+  it('gets one line, and nothing of the shop is read', async () => {
     const requests = await openRetail({ listingId: undefined }, ['catalog:read']);
     expect(
       await screen.findByText('The shop page is hidden: you need the storefront:read permission to see it.'),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Shop switch' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: `Retail purchase of ${ATT}` })).not.toBeInTheDocument();
     expect(requests.sent().some((sent) => sent.url.pathname.includes('/admin/service-listings'))).toBe(false);
-    expect(requests.sent().some((sent) => sent.url.pathname.includes('/admin/retail-price-changes'))).toBe(
-      false,
-    );
   });
 });
 
 describe('a service with a shop page', () => {
-  it('reads the shop page once by its id and shows its form in rows, its figures and the switch', async () => {
+  it('reads the shop page once by its id and shows its form in rows and its figures, with no switch', async () => {
     const requests = await openRetail();
     expect(await titleField()).toHaveValue(ATT);
     expect(listingRequests(requests, 'GET', ATT_SERVICE)).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Shop switch' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Shop switch' })).not.toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'On the shop' })).toBeInTheDocument();
     const listing = await getListing(ATT_SERVICE);
     expect(rowOf('Orders, 30 days')).toHaveTextContent(num(listing.orders30d));
@@ -145,7 +155,6 @@ describe('a service with a shop page', () => {
     await openRetail({ isListed: false });
     expect(await titleField()).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Not on the shop' })).toBeInTheDocument();
-    expect(screen.queryByText('Not on the shop yet')).not.toBeInTheDocument();
     const listing = await getListing(ATT_SERVICE);
     expect(listing.listedAt).not.toBeNull();
     expect(screen.getByText(`First on the shop ${fmtDate(listing.listedAt)}`)).toBeInTheDocument();
@@ -296,8 +305,8 @@ describe('a service with a shop page', () => {
     await openRetail();
     expect(await screen.findByText('Could not load the shop page')).toBeInTheDocument();
     expect(screen.getByText('The listing is not available.')).toBeInTheDocument();
-    // The switch and the state stay: they do not need the shop page. The price and page sections wait for the read.
-    expect(screen.getByRole('button', { name: 'Shop switch' })).toBeInTheDocument();
+    // The state stays: it does not need the shop page. The price and page sections wait for the read.
+    expect(screen.getByRole('img', { name: 'On the shop' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Shop page' })).not.toBeInTheDocument();
     mockServer.resetHandlers();
     await user.click(screen.getByRole('button', { name: 'Retry' }));
@@ -312,10 +321,11 @@ describe('a service with a shop page', () => {
     expect(status.getByText(/^High risk: removal services attract stolen devices/)).toBeInTheDocument();
   });
 
-  it('reads nothing of the proposals of a role without pricing:read', async () => {
+  it('reads no price changes and no rules: there are none any more', async () => {
     const requests = await openRetail({}, ['storefront:read', 'storefront:update']);
     expect(await titleField()).toBeInTheDocument();
     expect(sentTo(requests, 'GET', '/admin/retail-price-changes')).toHaveLength(0);
+    expect(sentTo(requests, 'GET', '/admin/retail-price-rules')).toHaveLength(0);
   });
 });
 

@@ -6,16 +6,12 @@ import { createHelpArticle, getHelpArticle, listHelpArticles, updateHelpArticle 
 import { listHomeBanners } from './homeBanners';
 import { createLegalDocument, getLegalDocument, listLegalDocuments } from './legalDocuments';
 import { createListing, getListing, listListings, updateListing } from './listings';
-import { listRetailPriceChanges, listRetailPriceRules } from './retailPricing';
 
 /**
  * Each resource lists only the operations its endpoints offer: legal documents are written and published, never edited or
  * deleted.
  */
 export const storefrontResources: ResourceRegistry = {
-  // The retail pricing tab's lists; its writes go through the typed functions and `useApiMutation`.
-  'retail-price-rules': { list: listRetailPriceRules },
-  'retail-price-changes': { list: listRetailPriceChanges },
   // The Home banners tab's list; its writes go through the typed functions and `useApiMutation`.
   'home-banners': { list: listHomeBanners },
   'service-listings': { list: listListings, show: getListing, create: createListing, update: updateListing },

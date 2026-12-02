@@ -127,13 +127,14 @@ describe('add supplier', () => {
     expect(await toasts().findByText('Atlas IMEI is reachable')).toBeInTheDocument();
     expect(toasts().getByText(/Authenticated as IMEI-HUB\./)).toBeInTheDocument();
 
-    // Its services are none yet, and its key shows as a hint only.
+    // It lists no service yet, so the add view has nothing to pick, and its key shows as a hint only.
     await user.click(
       within(await screen.findByRole('navigation', { name: 'Views' })).getByRole('link', {
         name: 'Add Services',
       }),
     );
-    expect(await screen.findByText('No services use this supplier')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Add services from Atlas IMEI' })).toBeInTheDocument();
+    expect(await screen.findByText('No IMEI services')).toBeInTheDocument();
     await user.click(
       within(await screen.findByRole('navigation', { name: 'Views' })).getByRole('link', {
         name: 'Connection',

@@ -1,6 +1,6 @@
 // Tests for the Suppliers page, run through the whole app against the feature's mock API: the title and its counts, the strip of suppliers and the
 // row of views with their addresses and fallbacks, the supplier block, the Health and Connection views, the empty and error states, and what the
-// staff member's permissions hide or disable. The forms, the actions and the Add Services view have their own files.
+// staff member's permissions hide or disable. The forms, the actions and the two add views (+Add Services, +Add Group) have their own files.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -137,7 +137,7 @@ describe('the strip of suppliers', () => {
 });
 
 describe('the row of views', () => {
-  it('lists Add Supplier, Health & API Log, Connection and Add Services, with a plus that only decorates', async () => {
+  it('lists Add Supplier, Health & API Log, Connection, Add Services and Add Group, with a plus that only decorates', async () => {
     await openSuppliers();
     const views = await viewsOf();
     const links = views.getAllByRole('link');
@@ -145,7 +145,8 @@ describe('the row of views', () => {
       '+Add Supplier',
       'Health & API Log',
       'Connection',
-      'Add Services',
+      '+Add Services',
+      '+Add Group',
     ]);
     // The plus is not part of the link's name.
     const add = views.getByRole('link', { name: 'Add Supplier' });
@@ -160,10 +161,14 @@ describe('the row of views', () => {
       'href',
       '/suppliers?supplier=1&view=connection',
     );
-    expect(views.getByRole('link', { name: 'Add Services' })).toHaveAttribute(
-      'href',
-      '/suppliers?supplier=1&view=services',
-    );
+    const services = views.getByRole('link', { name: 'Add Services' });
+    expect(services).toHaveAttribute('href', '/suppliers?supplier=1&view=services');
+    expect(services.querySelector('span')).toHaveAttribute('aria-hidden', 'true');
+    const group = views.getByRole('link', { name: 'Add Group' });
+    expect(group).toHaveAttribute('href', '/suppliers?supplier=1&view=groups');
+    expect(group.querySelector('span')).toHaveAttribute('aria-hidden', 'true');
+    // The plus is for what adds something: Health & API Log and Connection have none.
+    expect(views.getByRole('link', { name: 'Connection' }).querySelector('span')).toBeNull();
   });
 
   it('opens the health of the first supplier on the bare page, and marks Health & API Log as the current view', async () => {
@@ -198,6 +203,17 @@ describe('the row of views', () => {
       'page',
     );
 
+    await click('Add Group');
+    expect(
+      await screen.findByRole('heading', { name: 'Add groups from Gulf Server Hub' }),
+    ).toBeInTheDocument();
+    expect(app.location()).toBe('/suppliers?supplier=2&view=groups');
+    expect((await viewsOf()).getByRole('link', { name: 'Add Group' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect((await viewsOf()).getByRole('link', { name: 'Add Services' })).not.toHaveAttribute('aria-current');
+
     await click('Add Supplier');
     expect(await screen.findByRole('form', { name: 'Add Supplier' })).toBeInTheDocument();
     expect(app.location()).toBe('/suppliers?supplier=2&view=add');
@@ -211,11 +227,11 @@ describe('the row of views', () => {
     expect(app.location()).toBe('/suppliers?supplier=2&view=health');
   });
 
-  it('puts the supplier block on the three views of a supplier and not on Add Supplier', async () => {
+  it('puts the supplier block on the four views of a supplier and not on Add Supplier', async () => {
     const user = userEvent.setup();
     await openSuppliers();
     await topOf('Nordic GSM');
-    for (const name of ['Connection', 'Add Services']) {
+    for (const name of ['Connection', 'Add Services', 'Add Group']) {
       await user.click((await viewsOf()).getByRole('link', { name }));
       await topOf('Nordic GSM');
     }
@@ -268,7 +284,8 @@ describe('the address', () => {
     expect(views.getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Health & API Log',
       'Connection',
-      'Add Services',
+      '+Add Services',
+      '+Add Group',
     ]);
     expect(screen.queryByRole('form', { name: 'Add Supplier' })).not.toBeInTheDocument();
   });
@@ -349,12 +366,25 @@ describe('the supplier block', () => {
     expect(await screen.findByText(/, all healthy/)).toBeInTheDocument();
   });
 
-  it('is on the Connection and Add Services views as well', async () => {
+  it('is on the Connection, Add Services and Add Group views as well', async () => {
     await openSuppliers('/suppliers?supplier=3&view=connection');
     const rapid = await topOf('Rapid IMEI');
     expect(rapid.getByRole('alert')).toHaveTextContent('Success rate fell to 35% in the last hour');
     expect(rapid.getByRole('button', { name: 'Sync now' })).toBeInTheDocument();
   });
+
+  it.each(['services', 'groups'])(
+    'is above the add form of the %s view, which has no table of services',
+    async (view) => {
+      await openSuppliers(`/suppliers?supplier=3&view=${view}`);
+      const rapid = await topOf('Rapid IMEI');
+      expect(rapid.getByRole('button', { name: 'Sync now' })).toBeInTheDocument();
+      // The services the supplier already feeds are not listed here any more, nor are their Publish and Edit links buttons.
+      expect(screen.queryByRole('table', { name: /^Services using/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Publish to the shop…' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Edit links of / })).not.toBeInTheDocument();
+    },
+  );
 });
 
 describe('the menu', () => {

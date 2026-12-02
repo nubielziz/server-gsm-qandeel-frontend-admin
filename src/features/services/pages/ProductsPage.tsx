@@ -1,5 +1,5 @@
 // ProductsPage: "Product / Services", the page that replaces the Catalog page (decision 022). A strip of tabs, one per kind of service, then a
-// row of text links, one per view (All, Pricing, +Add Service, Group, +Add Group, then our Price Rules, Shop Publish and Inventory); each
+// row of text links, one per view (All, Pricing, +Add Service, Group, +Add Group, then our Price Rules and Inventory); each
 // link is a full view of the page. The page only composes: the registry (lib/productsViews) says which views exist and who may use them,
 // each view owns its data, and the server computes every price figure. A role opens the first view it may use; without catalog:read the
 // services list is never mounted or read. The page is one frame as tall as the window: the heading and the two rows of links keep their
@@ -31,8 +31,7 @@ export function ProductsPage() {
       <>
         <PageHeader title={PRODUCTS_HEADING} />
         <EmptyState icon="lock" title="Nothing here for your role">
-          Your role cannot see services, prices, the code stock or the publish runs. Ask an owner if you need
-          access.
+          Your role cannot see services, prices or the code stock. Ask an owner if you need access.
         </EmptyState>
       </>
     );

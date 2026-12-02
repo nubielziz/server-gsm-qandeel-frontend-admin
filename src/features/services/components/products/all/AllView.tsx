@@ -1,12 +1,11 @@
 // AllView: the "All" view of the Product / Services page: the services of the kind on the strip, in the reference's layout. A "Quick Search" box
-// (group, text, API, quick filter), one refresh tool, a dense table (checkbox, Service Name with its number and code, API, Group, a Status
-// square, a Shop square, the edit link), the "With selected" strip under it and the pinned footer with the page and the page size.
+// (group, text, API, quick filter), one refresh tool, a dense table (checkbox, Service Name with its number and code, API, Group, an Active
+// square, the edit link), the "With selected" strip under it and the pinned footer with the page and the page size.
 // Every filter, the page and the page size live in the address; every figure and word is the server's. It reads the services with
 // catalog:read (the registry's gate); each control keeps its own permission lock.
 import { useCallback, useMemo } from 'react';
 import { DataTable, FooterPager, RefreshTool, usePageClamp, useRowSelection } from '@/components/ui';
 import { useCategories, useSupplierChoices } from '../../../hooks/useChoices';
-import { usePutOnShop } from '../../../hooks/usePutOnShop';
 import type { ProductsViewProps } from '../types';
 import { AllEmpty } from './AllEmpty';
 import { hasFilters, type AllAddress } from './allAddress';
@@ -26,7 +25,6 @@ export function AllView({ type, grants }: ProductsViewProps) {
   const suppliers = useSupplierChoices(grants.can('suppliers:read'));
   const selection = useRowSelection<number>();
   const statusSwitch = useStatusSwitch();
-  const shopSwitch = usePutOnShop();
 
   // The groups a service of this kind can be in: the same kind only.
   const groups = useMemo(() => categories.filter((category) => category.type === type), [categories, type]);
@@ -45,7 +43,7 @@ export function AllView({ type, grants }: ProductsViewProps) {
   const setPage = useCallback((page: number) => go({ page }), [go]);
   usePageClamp({ page: address.page, pageSize: address.size, total, settled, setPage });
 
-  const columns = serviceColumns({ type, grants, shop: storefront, status: statusSwitch, shopSwitch });
+  const columns = serviceColumns({ type, grants, status: statusSwitch });
 
   return (
     <div className="view-frame">
@@ -75,16 +73,7 @@ export function AllView({ type, grants }: ProductsViewProps) {
             <AllEmpty type={type} filtered={hasFilters(address)} canAdd={grants.can('catalog:create')} />
           }
         />
-        {rows.length > 0 && (
-          <BulkStrip
-            type={type}
-            rows={rows}
-            selection={selection}
-            grants={grants}
-            shop={storefront}
-            groups={groups}
-          />
-        )}
+        {rows.length > 0 && <BulkStrip rows={rows} selection={selection} grants={grants} groups={groups} />}
       </div>
       <FooterPager
         page={address.page}

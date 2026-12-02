@@ -179,6 +179,8 @@ export const servicePartRoutes: HttpHandler[] = [
       const problems: { field: string; message: string }[] = [];
       const prices: ServiceGroupPrice[] = [];
       const retail = stores.groups.find((group) => group.kind === RETAIL_GROUP_KIND);
+      // A row with `price: null` gives its group no fixed price; for the shop group it removes the typed shop price (decision 083).
+      let retailCleared = false;
       if (seen !== undefined && seen !== null && !(typeof seen === 'string' && MONEY_WIRE.test(seen))) {
         problems.push({
           field: 'retailPriceSeen',
@@ -191,6 +193,8 @@ export const servicePartRoutes: HttpHandler[] = [
         // The accounts feature owns the groups, so any positive whole number is taken as a group.
         if (groupId === null) {
           problems.push({ field: `prices.${index}.groupId`, message: 'Choose a rank.' });
+        } else if (row.price === null) {
+          if (groupId === retail?.id) retailCleared = true;
         } else if (!Number.isFinite(price) || price <= 0) {
           problems.push({ field: `prices.${index}.price`, message: 'Enter a price greater than zero.' });
         } else if (isBelowFloor(service, price) && !untouchedShopPrice(groupId, price, retail?.id, seen)) {
@@ -201,7 +205,9 @@ export const servicePartRoutes: HttpHandler[] = [
         }
       }
       if (problems.length > 0) return invalid(problems);
-      service.groupPrices = keepUntouchedRetail(prices, service.groupPrices, retail?.id, seen);
+      service.groupPrices = retailCleared
+        ? prices.filter((entry) => entry.groupId !== retail?.id)
+        : keepUntouchedRetail(prices, service.groupPrices, retail?.id, seen);
       return HttpResponse.json(service.groupPrices);
     }),
   ),

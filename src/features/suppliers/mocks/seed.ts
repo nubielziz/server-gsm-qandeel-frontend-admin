@@ -191,7 +191,7 @@ export async function buildState(): Promise<SuppliersState> {
   };
 }
 
-/** One quick add Bosphorus Unlock finished two days ago, so the run route has a record to read and its groups show a last run. */
+/** One quick add Bosphorus Unlock finished two days ago, so the run route has a record to read and its groups answer a newest run. */
 function seedRuns(now: number): MockRun[] {
   const at = toIso(now - 2 * DAY);
   return [
@@ -203,7 +203,6 @@ function seedRuns(now: number): MockRun[] {
         scope: 'all',
         groups: [],
         serviceStatus: 'active',
-        publish: 'none',
         status: 'succeeded',
         total: 12,
         processed: 12,

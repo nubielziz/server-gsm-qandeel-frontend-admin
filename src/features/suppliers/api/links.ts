@@ -1,6 +1,6 @@
 // The supplier chain of a service (`GET` and `PUT /admin/services/:id/supplier-links`). The demo kept it as two fields on a
-// service (`sup` and `fb`); the map keeps it as ordered links. The suppliers page edits it from its Services table ("Edit links…"),
-// and the service editor reads and edits it for any service, also one that has no link yet.
+// service (`sup` and `fb`); the map keeps it as ordered links. The service editor's API Connection part reads and edits it for any service,
+// also one that has no link yet (the Suppliers page no longer lists the services a supplier feeds, decision 047).
 import { apiGet, apiPut, pathOf, type ApiInit, type Id } from '@/lib/api';
 import type { ChainStep, ReplaceLinksBody } from '../types';
 

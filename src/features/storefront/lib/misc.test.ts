@@ -1,13 +1,8 @@
-// Tests for the small helpers: money text for the price form, the storefront link from the Vite env and the addresses other pages
-// link to.
+// Tests for the small helpers: money text for the price form, the clearance loss line, the storefront link from the Vite env and the
+// address of the Shop content page.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isMoneyText, moneyInput, sameMoney, toMoneyText } from './money';
-import {
-  storefrontListPath,
-  storefrontOnShopPath,
-  storefrontPricingPath,
-  storefrontPublishPath,
-} from './paths';
+import { isMoneyText, lossWords, moneyInput, sameMoney, toMoneyText } from './money';
+import { storefrontListPath } from './paths';
 import { storefrontUrl } from './url';
 
 afterEach(() => vi.unstubAllEnvs());
@@ -29,6 +24,28 @@ describe('money text', () => {
   });
 });
 
+describe('lossWords', () => {
+  it('names the loss per order of a price under the cost, in whole ten-thousandths', () => {
+    expect(lossWords('3.50', '5.00')).toBe('Loss of $1.50 per order');
+    expect(lossWords('4.9', '5.0000')).toBe('Loss of $0.10 per order');
+    expect(lossWords('0.1', '0.3')).toBe('Loss of $0.20 per order');
+    expect(lossWords('1234', '2000.5')).toBe('Loss of $766.50 per order');
+  });
+
+  it('shows four decimals for a loss under a cent', () => {
+    expect(lossWords('4.9999', '5')).toBe('Loss of $0.0001 per order');
+  });
+
+  it('says nothing for a price at or over the cost, an empty box or text that is not an amount', () => {
+    expect(lossWords('5', '5.0000')).toBeNull();
+    expect(lossWords('6', '5')).toBeNull();
+    expect(lossWords('', '5')).toBeNull();
+    expect(lossWords('abc', '5')).toBeNull();
+    expect(lossWords('1', 'x')).toBeNull();
+    expect(lossWords('-1', '5')).toBeNull();
+  });
+});
+
 describe('storefrontUrl', () => {
   it('is undefined without the env variable and drops a trailing slash with it', () => {
     vi.stubEnv('VITE_STOREFRONT_URL', '');
@@ -47,21 +64,5 @@ describe('storefrontListPath', () => {
 
   it('names the default tab explicitly when a search comes without a tab', () => {
     expect(storefrontListPath({ q: 'refund' })).toBe('/storefront?tab=content&q=refund');
-  });
-});
-
-describe('the Product / Services addresses', () => {
-  it('names the Shop Publish view, and a run in it', () => {
-    expect(storefrontPublishPath()).toBe('/products?view=publish');
-    expect(storefrontPublishPath(12)).toBe('/products?view=publish&run=12');
-  });
-
-  it('names the shop price rules of the Price Rules view, and their All view', () => {
-    expect(storefrontPricingPath()).toBe('/products?view=rules&tab=shop');
-    expect(storefrontPricingPath({ show: 'all' })).toBe('/products?view=rules&tab=shop&show=all');
-  });
-
-  it('names the list of services, where a finished run points to', () => {
-    expect(storefrontOnShopPath()).toBe('/products?view=all');
   });
 });

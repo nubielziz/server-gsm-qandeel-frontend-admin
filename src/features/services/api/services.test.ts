@@ -115,7 +115,7 @@ describe('listServices', () => {
       notOnShop: 'true',
     });
     expect(attention.total).toBe(1);
-    expect((await listServices({ start: 0, end: 1, filters: { needsAttention: true } })).total).toBe(4);
+    expect((await listServices({ start: 0, end: 1, filters: { needsAttention: true } })).total).toBe(1);
     expect((await listServices({ start: 0, end: 1, filters: { notOnShop: true } })).total).toBe(9);
   });
 
@@ -157,6 +157,7 @@ describe('getService', () => {
       isListed: true,
       shopBlocked: null,
       publishFailure: null,
+      allowBelowCost: false,
     });
   });
 

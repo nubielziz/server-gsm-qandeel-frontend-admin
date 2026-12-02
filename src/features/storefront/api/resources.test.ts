@@ -1,17 +1,16 @@
-// The Refine resources of the storefront feature after decision 025 (Shop content trimmed) and the Home banners tab: which ones are
-// registered and with which operations. The TAC catalogue and the three search tool lists are gone.
+// The Refine resources of the storefront feature after decision 025 (Shop content trimmed), the Home banners tab and decision 047 (the
+// retail price rules and changes are gone): which ones are registered and with which operations. The TAC catalogue, the three search tool lists and the
+// two retail pricing lists are gone.
 import { describe, expect, it } from 'vitest';
 import { storefrontResources } from './resources';
 
 describe('storefrontResources', () => {
-  it('registers the seven resources and none of the retired ones', () => {
+  it('registers the five resources and none of the retired ones', () => {
     expect(Object.keys(storefrontResources).sort()).toEqual([
       'content-pages',
       'help-articles',
       'home-banners',
       'legal-documents',
-      'retail-price-changes',
-      'retail-price-rules',
       'service-listings',
     ]);
   });
@@ -23,9 +22,9 @@ describe('storefrontResources', () => {
       'list',
       'show',
     ]);
-    // The retail pricing lists are read through Refine; their writes go through the typed functions.
-    expect(Object.keys(storefrontResources['retail-price-rules'] ?? {})).toEqual(['list']);
-    expect(Object.keys(storefrontResources['retail-price-changes'] ?? {})).toEqual(['list']);
+    // The shop price rules and their price changes are gone (decision 047).
+    expect(storefrontResources['retail-price-rules']).toBeUndefined();
+    expect(storefrontResources['retail-price-changes']).toBeUndefined();
     // So is the home banners list; the banners are added, changed, replaced, deleted and ordered through the typed functions.
     expect(Object.keys(storefrontResources['home-banners'] ?? {})).toEqual(['list']);
     for (const name of ['service-listings', 'content-pages', 'help-articles']) {

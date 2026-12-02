@@ -1,16 +1,16 @@
 // Which kind and which view of the Product / Services page are on screen, kept in the address (`?type=server&view=groups`). An unknown kind
 // is the default kind. A view that is unknown, or that the role may not use, falls back to the first one it may, and when the address
 // named a view the address is replaced with the fallback's, so a link, a reload or an old address never mounts (or reads) a view the role
-// cannot use, and the keys of one view never meet another's. Every address is written by `productsPath`.
+// cannot use, and the keys of one view never meet another's. An old `?view=publish…` address asks for All. Every address is written by `productsPath`.
 import { useCallback, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import type { ServiceType } from '@/lib/serviceTypes';
 import type { ProductsViewSpec } from '../components/products/types';
 import { firstListedView } from '../lib/productsNav';
 import {
-  isProductsView,
   parseKind,
   productsPath,
+  requestedView,
   type ProductsLink,
   type ProductsViewId,
 } from '../lib/productsPath';
@@ -26,7 +26,8 @@ export function useProductsAddress(usable: readonly ProductsViewSpec[] | undefin
   const rawType = params.get('type');
   const type: ServiceType = parseKind(rawType);
   const rawView = params.get('view');
-  const requested = isProductsView(rawView) ? rawView : null;
+  // A retired view (the Shop Publish view) asks for the view that replaced it: its old addresses land on All.
+  const requested = requestedView(rawView);
 
   const fallback = usable ? firstListedView(usable) : undefined;
   const resolved: ProductsViewId | null | undefined =

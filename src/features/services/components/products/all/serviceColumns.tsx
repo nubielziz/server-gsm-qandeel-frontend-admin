@@ -1,6 +1,6 @@
-// The columns of the table of the All view, in the reference's order: [checkbox] Service Name | API | Group | Status | Shop | Actions.
-// The checkbox column is the table's own (a `selection`). The Shop column is drawn only for a role that may read the shop, because only
-// then do the rows carry their shop page. Every figure and every word is the server's.
+// The columns of the table of the All view, in the reference's order: [checkbox] Service Name | API | Group | Active | Actions.
+// The checkbox column is the table's own (a `selection`). Active is the one switch: it is the service's status, and switching it on puts the
+// service on the shop too (decision 047). Every figure and every word is the server's.
 import { ButtonLink, Icon, type DataTableColumn } from '@/components/ui';
 import type { Id } from '@/lib/api';
 import type { ServiceType } from '@/lib/serviceTypes';
@@ -9,27 +9,18 @@ import { productsPath } from '../../../lib/productsPath';
 import type { Service } from '../../../types';
 import { ApiCell } from './ApiCell';
 import { ServiceNameCell } from './ServiceNameCell';
-import { ShopCell, StatusCell } from './SwitchCells';
+import { ActiveCell } from './ActiveCell';
 
-/** What the columns need from the view: the kind (for the edit link), the grants and the two runners of the squares. */
+/** What the columns need from the view: the kind (for the edit link), the grants and the runner of the Active square. */
 export type ServiceColumnsArgs = {
   type: ServiceType;
   grants: ServiceGrants;
-  /** The rows carry their shop page: the role may read the shop. */
-  shop: boolean;
   status: { toggle: (service: Service) => void; isBusy: (id: Id) => boolean };
-  shopSwitch: { toggle: (service: Service, on: boolean) => void; isBusy: (id: Id) => boolean };
 };
 
 /** The columns, in the order the table draws them. */
-export function serviceColumns({
-  type,
-  grants,
-  shop,
-  status,
-  shopSwitch,
-}: ServiceColumnsArgs): DataTableColumn<Service>[] {
-  const columns: (DataTableColumn<Service> | false)[] = [
+export function serviceColumns({ type, grants, status }: ServiceColumnsArgs): DataTableColumn<Service>[] {
+  const columns: DataTableColumn<Service>[] = [
     { key: 'name', label: 'Service Name', render: (service) => <ServiceNameCell service={service} /> },
     {
       key: 'api',
@@ -46,28 +37,15 @@ export function serviceColumns({
       render: (service) => service.category?.name ?? '',
     },
     {
-      key: 'status',
-      label: 'Status',
+      key: 'active',
+      label: 'Active',
       className: 'w-16 text-center',
       render: (service) => (
-        <StatusCell
+        <ActiveCell
           service={service}
           grants={grants}
           busy={status.isBusy(service.id)}
           onToggle={status.toggle}
-        />
-      ),
-    },
-    shop && {
-      key: 'shop',
-      label: 'Shop',
-      className: 'w-16 text-center',
-      render: (service) => (
-        <ShopCell
-          service={service}
-          grants={grants}
-          busy={shopSwitch.isBusy(service.id)}
-          onToggle={shopSwitch.toggle}
         />
       ),
     },
@@ -89,5 +67,5 @@ export function serviceColumns({
       ),
     },
   ];
-  return columns.filter((column): column is DataTableColumn<Service> => column !== false);
+  return columns;
 }

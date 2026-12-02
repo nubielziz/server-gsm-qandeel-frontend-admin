@@ -1,11 +1,12 @@
 // SupplierRows: the first two rows of the Add-from-supplier form: Supplier (the connected suppliers; one that is switched off cannot be chosen
-// and says why; only its name when the form's supplier is fixed) and Add (whole groups or single services, the two-part switch).
+// and says why; only its name when the form's supplier is fixed) and Add (whole groups or single services, the two-part switch; not drawn when
+// the form's way is fixed, decision 047).
 import { useId } from 'react';
 import { FormRow, SelectField, YesNo } from '@/components/ui';
 import type { AddState } from './hooks/useAddFromSupplier';
 import { supplierBlock, supplierLabel, WAY_HINT } from './lib/addRules';
 
-/** The Supplier select with its notes, and the Add switch. */
+/** The Supplier select with its notes, and the Add switch (left out when the way is fixed). */
 export function SupplierRows({ add }: { add: AddState }) {
   const wayId = useId();
   const { suppliers, suppliersLock, supplier, notice, way } = add;
@@ -63,15 +64,17 @@ export function SupplierRows({ add }: { add: AddState }) {
           }
         />
       )}
-      <FormRow label="Add" htmlFor={wayId} hint={WAY_HINT[way]}>
-        <YesNo
-          id={wayId}
-          value={way === 'groups'}
-          yes="Whole groups"
-          no="Single services"
-          onChange={(on) => add.setWay(on ? 'groups' : 'services')}
-        />
-      </FormRow>
+      {!add.wayFixed && (
+        <FormRow label="Add" htmlFor={wayId} hint={WAY_HINT[way]}>
+          <YesNo
+            id={wayId}
+            value={way === 'groups'}
+            yes="Whole groups"
+            no="Single services"
+            onChange={(on) => add.setWay(on ? 'groups' : 'services')}
+          />
+        </FormRow>
+      )}
     </>
   );
 }

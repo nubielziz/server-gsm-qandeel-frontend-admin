@@ -1,5 +1,5 @@
 // The form behind the credit and "Your cost" of the edit view's Set Pricing part: the two boxes, the save, and what the server last said
-// about the service. A price under the cost is refused by the server and shows under its box.
+// about the service. A price under the cost is refused by the server and shows under its box, unless the service's clearance switch is on.
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { dialogSubmit, toast } from '@/components/ui';
@@ -18,7 +18,9 @@ export interface EditPriceFormOptions {
 /**
  * The form and its `submit` (plug it into a form's onSubmit). `saved` is the service as the server last sent it:
  * the one the form started from, then the answer of each save, so the cost, the margin and the "only what changed" check follow
- * the saved price. After a save the boxes are reset to the saved values, which also clears the form's dirty state.
+ * the saved price. After a save the boxes are reset to the saved values, which also clears the form's dirty state. `adopt` takes in a
+ * service the server sent after another save of the part (the clearance switch): it becomes `saved`, and the boxes follow it except the
+ * ones that hold typed changes.
  * Side effects: `PATCH /admin/services/:id` with the changed price and/or own cost, the toast with the server's figures, and
  * the refresh of the services reads.
  */
@@ -45,5 +47,11 @@ export function useEditPriceForm(service: Service, { stay = false }: EditPriceFo
     { fields: PRICE_FIELDS },
   );
 
-  return { form, submit, saved };
+  /** Takes in the service another save of the part returned (the figures it changed, such as prices raised to the cost). */
+  const adopt = (updated: Service) => {
+    setSaved(updated);
+    form.reset(priceDefaults(updated), { keepDirtyValues: true });
+  };
+
+  return { form, submit, saved, adopt };
 }

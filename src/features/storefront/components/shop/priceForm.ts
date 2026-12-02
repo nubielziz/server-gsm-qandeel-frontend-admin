@@ -1,79 +1,67 @@
-// The shop price form shared by the Storefront price dialog and the service editor's price block: its values, where it starts
-// from, and what a save sends. Pure reshaping; every rule (the cost limit, the rule, the lock) is the server's.
+// The shop price form of the service editor's Retail Purchase part: its value, where it starts from, and what a save sends. Pure
+// reshaping; every rule (the cost limit, the clearance switch, the lock) is the server's. A shop price is only what staff typed: with
+// nothing typed the shop sells at the cost (decision 083).
+import { money } from '@/lib/format';
 import type { Money } from '@/lib/api';
 import { isMoneyText, moneyInput, sameMoney, toMoneyText } from '../../lib/money';
-import type { RetailPriceSource, ServiceListing } from '../../types';
+import type { ServiceListing } from '../../types';
 
-/** What the price form holds: how the price is set, and the typed price (text, as an input gives it). */
-export type PriceFormValues = { mode: 'rule' | 'type'; retailPrice: string };
+/** What the price form holds: the typed price (text, as an input gives it); empty when nothing is typed. */
+export type PriceFormValues = { retailPrice: string };
 
-/** The server names the choice `retailPricing`; the form's radio group is `mode`. */
-export const PRICE_FORM_OPTIONS = {
-  fields: ['retailPrice', 'mode'],
-  aliases: { retailPricing: 'mode' },
-} as const;
+/** The form's field names, so a server message about `retailPrice` finds its box. */
+export const PRICE_FORM_OPTIONS = { fields: ['retailPrice'] } as const;
 
-/** The price facts of a listing the form starts from: a price a rule wrote starts on "Follow the rule", any other on "Type a price". */
-export type PriceFacts = { retailPrice: Money | null; retailPriceSource: RetailPriceSource | null };
+/** The price fact of a listing the form starts from. */
+export type PriceFacts = { retailPrice: Money | null };
 
 /** The values the form starts from, taken from the listing the server sent. */
 export function priceDefaults(facts: PriceFacts): PriceFormValues {
-  return {
-    mode: facts.retailPriceSource === 'rule' ? 'rule' : 'type',
-    retailPrice: facts.retailPrice ? moneyInput(facts.retailPrice) : '',
-  };
+  return { retailPrice: facts.retailPrice ? moneyInput(facts.retailPrice) : '' };
 }
-
-/** Hint for the typed price: a price above zero in money text. The server refuses a price under the cost. */
-export function priceProblem(values: PriceFormValues): true | string {
-  if (values.mode !== 'type') return true;
-  return (
-    (isMoneyText(values.retailPrice) && Number(values.retailPrice) > 0) || 'Enter a price greater than zero.'
-  );
-}
-
-/** What the server says about how this price is set now: by a rule (and which), waiting for approval, or typed. */
-export function ruleHint(
-  listing: Pick<ServiceListing, 'retailPriceSource' | 'retailPriceRule' | 'retailPriceWaiting'>,
-): string {
-  const parts = [
-    listing.retailPriceSource === 'rule' && listing.retailPriceRule
-      ? `Priced now by: ${listing.retailPriceRule.label}.`
-      : 'The server prices it from the cost and keeps it up to date.',
-    listing.retailPriceWaiting
-      ? 'A price change waits for your approval on the Shop price rules tab of the Price Rules view.'
-      : '',
-  ];
-  return parts.filter(Boolean).join(' ');
-}
-
-/** The two requests a save may make, as the mutation hooks give them. */
-export type PriceActions = {
-  follow: (listing: ServiceListing) => Promise<unknown>;
-  setPrice: (args: { listing: ServiceListing; retailPrice: Money }) => Promise<unknown>;
-};
 
 /**
- * Sends what the form says: "Follow the rule" asks the server to price by the rule and sends no price; "Type a price" sends the
- * price and no rule (the two are never in one request: the server refuses the mix). A typed price that is the one already typed
- * sends nothing. Answers whether a request was sent.
+ * Hint for the typed price: empty (the typed price is removed and the shop sells at the cost) or a price above zero in money text. The
+ * server refuses a price under the cost unless clearance is on.
+ */
+export function priceProblem(values: PriceFormValues): true | string {
+  const text = values.retailPrice.trim();
+  return text === '' || (isMoneyText(text) && Number(text) > 0) || 'Enter a price greater than zero.';
+}
+
+/** What an empty shop price box says: nothing is typed, so the shop sells at the cost the server uses. */
+export function emptyPriceWords(cost: Money): string {
+  // Decision 083: with no typed price the shop sells at the cost; a service that costs nothing has no shop price until one is typed.
+  if (/^0+(\.0+)?$/.test(cost)) return 'Empty: no cost, so not sold';
+  return `Empty: sold at the cost (${money(cost)})`;
+}
+
+/** The hint under the typed price: the cost limit, or, while clearance is on, that a price under the cost is allowed. */
+export function priceHint(floorPrice: Money, allowBelowCost: boolean): string {
+  return allowBelowCost
+    ? 'Before VAT. Selling below the cost is allowed for this service (clearance). Customers see this price in their own currency with VAT added.'
+    : `Before VAT. A typed price stays until you change it. Any amount from the cost, ${money(floorPrice)}, up; a price under the cost is refused. Customers see this price in their own currency with VAT added.`;
+}
+
+/** The request a save may make, as the mutation hook gives it. */
+export type PriceAction = (args: { listing: ServiceListing; retailPrice: Money | null }) => Promise<unknown>;
+
+/**
+ * Sends the typed price, or `null` for an emptied box (the typed price is removed and the shop sells at the cost, decision 083). A price
+ * that is the one already typed, or an empty box when nothing was typed, sends nothing. Answers whether a request was sent.
  */
 export async function savePriceForm(
   values: PriceFormValues,
   listing: ServiceListing,
-  actions: PriceActions,
+  setPrice: PriceAction,
 ): Promise<boolean> {
-  if (values.mode === 'rule') {
-    await actions.follow(listing);
+  const text = values.retailPrice.trim();
+  if (text === '') {
+    if (listing.retailPrice === null) return false;
+    await setPrice({ listing, retailPrice: null });
     return true;
   }
-  if (
-    listing.retailPrice &&
-    sameMoney(values.retailPrice, listing.retailPrice) &&
-    listing.retailPriceSource !== 'rule'
-  ) {
-    return false;
-  }
-  await actions.setPrice({ listing, retailPrice: toMoneyText(values.retailPrice) });
+  if (listing.retailPrice && sameMoney(text, listing.retailPrice)) return false;
+  await setPrice({ listing, retailPrice: toMoneyText(text) });
   return true;
 }

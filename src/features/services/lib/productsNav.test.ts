@@ -1,5 +1,5 @@
 // Tests for the two rows of links of the Product / Services page: the strip of kinds and the row of views, as data (their words, their
-// addresses, the plus before the two that add, the divider before the three extra views, and what a role is not shown).
+// addresses, the plus before the two that add, the divider before the two extra views, and what a role is not shown).
 import { describe, expect, it } from 'vitest';
 import { grantsOf } from '../test/grants';
 import { currentLink, firstListedView, kindItems, kindLabel, viewItems } from './productsNav';
@@ -36,14 +36,13 @@ describe('kindItems', () => {
     expect(kindItems('edit-group')[1].to).toBe('/products?view=groups&type=server');
   });
 
-  it('starts the publish view and the price rules clean on the new kind', () => {
-    expect(kindItems('publish')[2].to).toBe('/products?view=publish&type=remote');
+  it('starts the price rules clean on the new kind', () => {
     expect(kindItems('rules')[3].to).toBe('/products?view=rules&type=file');
   });
 });
 
 describe('viewItems', () => {
-  it('lists the eight views of the Owner for the kind on the strip, with the plus and the divider', () => {
+  it('lists the seven views of the Owner for the kind on the strip, with the plus and the divider', () => {
     expect(viewItems(usableFor('*'), 'server')).toEqual([
       { id: 'all', label: 'All', to: '/products?view=all&type=server' },
       { id: 'pricing', label: 'Pricing', to: '/products?view=pricing&type=server' },
@@ -57,7 +56,6 @@ describe('viewItems', () => {
         after: 'divider',
       },
       { id: 'rules', label: 'Price Rules', to: '/products?view=rules&type=server' },
-      { id: 'publish', label: 'Shop Publish', to: '/products?view=publish&type=server' },
       { id: 'inventory', label: 'Inventory', to: '/products?view=inventory&type=server' },
     ]);
   });
@@ -81,11 +79,11 @@ describe('viewItems', () => {
     expect(viewItems(usableFor('catalog:read', 'catalog:create'), 'imei').some((item) => item.after)).toBe(
       false,
     );
-    expect(viewItems(usableFor('pricing:read', 'storefront:read'), 'imei').map((item) => item.id)).toEqual([
+    expect(viewItems(usableFor('pricing:read', 'inventory:read'), 'imei').map((item) => item.id)).toEqual([
       'rules',
-      'publish',
+      'inventory',
     ]);
-    expect(viewItems(usableFor('pricing:read', 'storefront:read'), 'imei').some((item) => item.after)).toBe(
+    expect(viewItems(usableFor('pricing:read', 'inventory:read'), 'imei').some((item) => item.after)).toBe(
       false,
     );
   });
@@ -99,7 +97,8 @@ describe('firstListedView', () => {
   it('is the first view with a link that the role may use', () => {
     expect(firstListedView(usableFor('*'))?.id).toBe('all');
     expect(firstListedView(usableFor('pricing:read'))?.id).toBe('rules');
-    expect(firstListedView(usableFor('inventory:read', 'storefront:read'))?.id).toBe('publish');
+    expect(firstListedView(usableFor('inventory:read', 'storefront:read'))?.id).toBe('inventory');
+    expect(firstListedView(usableFor('storefront:read'))).toBeNull();
   });
 
   it('is never a view without a link, and is null when there is no other', () => {
@@ -111,7 +110,7 @@ describe('firstListedView', () => {
 describe('currentLink', () => {
   it('lights the link of the view, and the list an edit view belongs to', () => {
     expect(currentLink('pricing')).toBe('pricing');
-    expect(currentLink('publish')).toBe('publish');
+    expect(currentLink('rules')).toBe('rules');
     expect(currentLink('edit')).toBe('all');
     expect(currentLink('edit-group')).toBe('groups');
   });

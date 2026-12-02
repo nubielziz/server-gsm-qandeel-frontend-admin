@@ -22,6 +22,8 @@ export interface PriceBoxProps {
   /** The id of the note, so the box can point to it. */
   noteId: string;
   onChange: (text: string) => void;
+  /** The red "Loss of $X per order" under the box: shown while the service's clearance switch is on and the value is under the cost. */
+  loss?: string | null;
   /** The lines under the box: the margin, the source of the shop price. Replaced by "Unsaved" while the box is changed. */
   children?: ReactNode;
 }
@@ -37,6 +39,7 @@ export function PriceBox({
   note,
   noteId,
   onChange,
+  loss,
   children,
 }: PriceBoxProps) {
   return (
@@ -61,6 +64,7 @@ export function PriceBox({
         />
       )}
       {changed ? <span className="cell-sub">Unsaved</span> : children}
+      {loss && <span className="mt-0.5 block whitespace-normal text-xs text-crit-fg">{loss}</span>}
       {note && (
         <span
           id={noteId}

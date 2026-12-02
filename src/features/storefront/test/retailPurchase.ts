@@ -26,17 +26,6 @@ export const sentTo = (requests: Requests, method: string, path: string) =>
 export const listingRequests = (requests: Requests, method: string, id: number) =>
   sentTo(requests, method, `/admin/service-listings/${id}`);
 
-/** The proposals the part asked for one service. */
-export const proposalReads = (requests: Requests, serviceId: number) =>
-  requests
-    .sent()
-    .filter(
-      (sent) =>
-        sent.method === 'GET' &&
-        sent.url.pathname.endsWith('/admin/retail-price-changes') &&
-        sent.url.searchParams.get('serviceId') === String(serviceId),
-    );
-
 /** The label-left row that carries this label (a label that appears once on the screen). */
 export function rowOf(label: string): HTMLElement {
   const row = screen.getByText(label).closest<HTMLElement>('.form-row');

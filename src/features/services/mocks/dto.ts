@@ -1,5 +1,5 @@
 // Maps what the mock server keeps (the demo's numbers) to the API's shapes: a service with its worked-out floor, margin and
-// "below cost" and the Catalog join (supplier chain, shop page and price, what needs attention), the service detail, a category, a
+// "below cost" and the Catalog join (supplier chain, shop page and typed price, what needs attention), the service detail, a category, a
 // rule and a masked inventory code.
 import { toMoney } from '@/mocks/seed';
 import type { InventoryCode, PricingRule, Service, ServiceCategory, ServiceDetail } from '../types';
@@ -36,6 +36,7 @@ export function toService(stores: Stores, row: MockService, join: ServiceJoin): 
     floorPrice: toMoney(floorOf(row)),
     marginPct: toMoney(marginOf(row)),
     belowFloor: isBelowFloor(row),
+    allowBelowCost: row.allowBelowCost,
     slaMinutes: row.slaMinutes,
     minQty: row.minQty,
     maxQty: row.maxQty,
@@ -48,13 +49,6 @@ export function toService(stores: Stores, row: MockService, join: ServiceJoin): 
     attention,
     retailPrice: shop.retailPrice,
     retailPriceSource: shop.retailPriceSource,
-    // The waiting flag is false for a service with no shop price, as the server's own read says; the attention reason is not.
-    ...(join.pricing
-      ? {
-          retailPriceRule: shop.retailPriceRule,
-          retailPriceWaiting: shop.retailPrice !== null && shop.proposalWaiting,
-        }
-      : {}),
     ...(join.storefront ? { listingId: shop.listingId, isListed: shop.isListed, shopBlocked } : {}),
   };
 }

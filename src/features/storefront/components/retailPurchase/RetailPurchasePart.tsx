@@ -1,6 +1,6 @@
-// RetailPurchasePart: the "Retail Purchase" part of the Product / Services edit view for one service, as label-left sections that are each
-// saved on their own: On the shop (the one switch and why not), Shop price (follow the rule or a typed price), the waiting price change
-// (Apply and Keep) and Shop page (the listing form). Server figures and words only. It takes plain values (no import from the services
+// RetailPurchasePart: the "Retail Purchase" part of the Product / Services edit view for one service, as label-left sections: On the shop
+// (the state and why not; no switch, the shop publishes by itself), Shop price (a typed price, or none and the shop sells at the cost) and
+// Shop page (the listing form), each saved on its own. Server figures and words only. It takes plain values (no import from the services
 // feature), which the services feature's adapter reads from the service record.
 import { ErrorState, useDirtySections } from '@/components/ui';
 import type { Id } from '@/lib/api';
@@ -13,15 +13,14 @@ import type { RetailPurchasePartProps } from './types';
 
 /** The part's sections once the role may read the shop. The listing is read by id here, once, for every section that needs it. */
 function RetailPurchaseSections({
-  serviceId,
   serviceName,
   listingId,
   isListed,
   shopBlocked,
   retailPrice,
-  retailPriceSource,
+  cost,
+  allowBelowCost,
   publishFailure,
-  switchSlot,
   onDirtyChange,
 }: RetailPurchasePartProps & { listingId: Id | null }) {
   const grants = useStorefrontGrants();
@@ -37,7 +36,6 @@ function RetailPurchaseSections({
         isListed={isListed}
         shopBlocked={shopBlocked}
         publishFailure={publishFailure}
-        switchSlot={switchSlot}
       />
       {unreadable ? (
         <ErrorState
@@ -48,12 +46,12 @@ function RetailPurchaseSections({
       ) : (
         <>
           <ShopPriceSection
-            serviceId={serviceId}
             listingId={listingId}
             listing={listing}
             grants={grants}
             retailPrice={retailPrice}
-            retailPriceSource={retailPriceSource}
+            cost={cost}
+            allowBelowCost={allowBelowCost}
             report={report}
           />
           <ShopPageSection listingId={listingId} listing={listing} grants={grants} report={report} />

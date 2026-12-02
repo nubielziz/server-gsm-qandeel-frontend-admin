@@ -1,5 +1,5 @@
 // A test host for the bulk actions on ticked services (`useServicesBulk`) on its own: it lists the services a search finds (or the ids given),
-// one button per action over all of them, and shows what each action hands back (the summary of the refused, the run to open). The list is
+// one button per action over all of them, and shows what each action hands back (the summary of the refused). The list is
 // read under the shared rows key, so the refresh the hook makes after an action reads it again. Import it from tests only.
 import { useState } from 'react';
 import { BulkSummaryDialog, type BulkSummary } from '@/components/ui';
@@ -18,11 +18,10 @@ const LICENSES: ServiceCategory = {
   isActive: true,
 };
 
-/** The services found by `q` (only `ids` of them when given), with the six actions and what they hand back. */
+/** The services found by `q` (only `ids` of them when given), with the four actions and what they hand back. */
 export function BulkProbe({ q, ids }: { q: string; ids?: readonly Id[] }) {
   const bulk = useServicesBulk();
   const [summary, setSummary] = useState<BulkSummary | null>(null);
-  const [runId, setRunId] = useState<Id | null>(null);
   const rows = useApiQuery({
     queryKey: [...SERVICE_ROWS_KEY, 'bulk-probe', q],
     queryFn: ({ signal }) => listServices({ q, sort: ['name'], order: ['asc'] }, { signal }),
@@ -30,11 +29,7 @@ export function BulkProbe({ q, ids }: { q: string; ids?: readonly Id[] }) {
   });
   const services = (rows.data ?? []).filter((service) => !ids || ids.includes(service.id));
 
-  const run = (work: Promise<BulkResult>) =>
-    void work.then((result) => {
-      setSummary(result.summary);
-      setRunId(result.runId);
-    });
+  const run = (work: Promise<BulkResult>) => void work.then((result) => setSummary(result.summary));
 
   return (
     <div>
@@ -43,9 +38,6 @@ export function BulkProbe({ q, ids }: { q: string; ids?: readonly Id[] }) {
       <button onClick={() => run(bulk.enable(services))}>Enable</button>
       <button onClick={() => run(bulk.disable(services))}>Disable</button>
       <button onClick={() => run(bulk.remove(services))}>Delete</button>
-      <button onClick={() => run(bulk.takeOff(services))}>Take off the shop</button>
-      <button onClick={() => run(bulk.putOn(services))}>Put on the shop</button>
-      {runId !== null && <p>Run {runId} is to be opened</p>}
       {summary && (
         <BulkSummaryDialog
           summary={summary}

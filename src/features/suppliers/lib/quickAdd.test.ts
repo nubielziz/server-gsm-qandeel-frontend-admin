@@ -8,13 +8,10 @@ import {
   groupOption,
   groupValue,
   isLive,
-  lastRunLine,
   matchesSearch,
   MAX_QUICK_ADD_GROUPS,
   pickedGroups,
   pickedTotals,
-  progressLine,
-  progressRatio,
   quickAddBody,
   resultLines,
   servicesText,
@@ -46,7 +43,6 @@ const run = (changes: Partial<QuickAddRun> = {}): QuickAddRun => ({
   scope: 'all',
   groups: [],
   serviceStatus: 'active',
-  publish: 'none',
   status: 'succeeded',
   total: 10,
   processed: 10,
@@ -153,24 +149,14 @@ describe('the body of the start request', () => {
     });
   });
 
-  it('adds publish: { listed: true } only when the tick box is on, with either scope and with the service status', () => {
-    expect(quickAddBody(GROUPS, keys(GROUPS[0]), 'active', true)).toEqual({
-      scope: 'groups',
-      groups: [{ type: 'imei', remoteGroup: 'Apple' }],
-      publish: { listed: true },
-    });
-    expect(quickAddBody(GROUPS, keys(GROUPS[0], GROUPS[1], GROUPS[3]), 'active', true)).toEqual({
-      scope: 'all',
-      publish: { listed: true },
-    });
-    expect(quickAddBody(GROUPS, keys(GROUPS[0], GROUPS[1], GROUPS[3]), 'active', false)).toEqual({
-      scope: 'all',
-    });
-    // The dialog never passes it for switched off services; the function itself sends what it is told.
-    expect(quickAddBody(GROUPS, keys(GROUPS[0]), 'disabled', true)).toMatchObject({
-      serviceStatus: 'disabled',
-      publish: { listed: true },
-    });
+  it('never carries a publish key: the server puts the active services on the shop by itself (decision 047)', () => {
+    const bodies = [
+      quickAddBody(GROUPS, keys(GROUPS[0]), 'active'),
+      quickAddBody(GROUPS, keys(GROUPS[0], GROUPS[1], GROUPS[3]), 'active'),
+      quickAddBody(GROUPS, keys(GROUPS[0]), 'disabled'),
+      quickAddBody(GROUPS, keys(GROUPS[0], GROUPS[1], GROUPS[3]), 'disabled'),
+    ];
+    for (const body of bodies) expect(body).not.toHaveProperty('publish');
   });
 
   it('has no groups when nothing is picked, and flags more groups than a request can carry', () => {
@@ -195,16 +181,6 @@ describe('where a run is', () => {
     expect(isLive(run({ status: 'failed' }))).toBe(false);
   });
 
-  it('works out the bar and the line under it', () => {
-    expect(progressRatio(run({ status: 'running', processed: 25, total: 100 }))).toBe(0.25);
-    expect(progressRatio(run({ status: 'running', processed: 0, total: 0 }))).toBe(0);
-    expect(progressRatio(run({ status: 'succeeded', processed: 3, total: 4 }))).toBe(1);
-    expect(progressLine(run({ processed: 40, total: 120, created: 38 }))).toBe(
-      '40 of 120 services, 38 added',
-    );
-    expect(progressLine(run({ processed: 0, total: 1, created: 0 }))).toBe('0 of 1 service, 0 added');
-  });
-
   it('lists what a run did, leaving out every count that is zero', () => {
     expect(resultLines(run({ created: 1200 }))).toEqual(['1,200 services added']);
     expect(resultLines(run({ created: 1 }))).toEqual(['1 service added']);
@@ -219,19 +195,5 @@ describe('where a run is', () => {
       '4 categories created',
     ]);
     expect(servicesText(0)).toBe('0 services');
-  });
-
-  it('words the last run for the first step, and says nothing about a run that is still going', () => {
-    const now = Date.parse('2026-11-11T12:00:30.000Z');
-    expect(lastRunLine(null, now)).toBeNull();
-    expect(lastRunLine(run({ status: 'running' }), now)).toBeNull();
-    expect(lastRunLine(run({ created: 42 }), now)).toBe('Last quick add 2h ago: 42 added');
-    expect(
-      lastRunLine(run({ status: 'failed', error: 'Too many services could not be added (20).' }), now),
-    ).toBe('Last quick add 2h ago stopped: Too many services could not be added (20).');
-    // A run closed as stalled has no finish time: the start is used.
-    expect(lastRunLine(run({ status: 'failed', finishedAt: null, error: null }), now)).toBe(
-      'Last quick add 2h ago stopped: it did not finish',
-    );
   });
 });

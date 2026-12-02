@@ -6,8 +6,8 @@ import type { RetailPriceSource } from '@/features/storefront';
 import type { NamedRef, ServiceStatus } from './service';
 
 /**
- * Where the shop price of a service comes from, as the server sends it: `rule` when it follows a shop price rule, `manual` when a person
- * typed it (the same two words as the service rows and the shop page). The grid prints `manual` as "typed" (see priceColumns).
+ * Where the shop price of a service comes from, as the server sends it: `manual` when a person typed it (the same word as the service
+ * rows and the shop page; there are no shop price rules any more). The grid prints it as "typed" (see priceColumns).
  */
 export type GridRetailSource = RetailPriceSource;
 
@@ -43,6 +43,8 @@ export type PriceGridRow = {
   baseMargin: Money | null;
   floorPrice: Money;
   belowFloor: boolean;
+  /** The service's clearance switch: while it is on, the floor is 0.0001 and a price under the cost shows its loss. */
+  allowBelowCost: boolean;
   retailPrice: Money | null;
   retailPriceSource: GridRetailSource | null;
   retailMargin: Money | null;
