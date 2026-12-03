@@ -5,9 +5,9 @@ import type { SyncResult } from '../types';
 /**
  * The second line of the sync toast.
  *
- * Why: a sync can also change services (backend feature 33): one imported as an IMEI service although its supplier asks for
- * something else in the main box (an ECID, a serial number) becomes a server service that asks for that, and a field the
- * supplier requires becomes required. Staff must hear it, because the order form of those services changes.
+ * Why: a sync can also change services (backend feature 33): a service whose supplier now asks for something else in the main box
+ * (an ECID, a serial number) gets that box as its first field, keeping its kind (backend decision 085), and a field the supplier
+ * requires becomes required. Staff must hear it, because the order form of those services changes.
  *
  * @param result the answer of `POST /admin/suppliers/:id/sync`
  * @returns the cost sentence, the adoption sentence when any service was adopted, and the balance
