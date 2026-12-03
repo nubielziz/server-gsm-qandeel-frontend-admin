@@ -7,7 +7,7 @@ import type { Id, IsoDateTime, Money } from '@/lib/api';
 export type PricedService = {
   id: Id;
   name: string;
-  /** `imei`, `server`, `remote` or `file`. */
+  /** `imei`, `server`, `remote`, `file` or `rent`. */
   type?: string;
   basePrice: Money | null;
   /** The lowest price the server accepts for the service: its cost (decision 081). */

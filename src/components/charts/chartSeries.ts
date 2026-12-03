@@ -21,12 +21,16 @@ export interface SeriesDef {
   color: ChartColor;
 }
 
-/** The four service types: IMEI blue, Server orange, Remote green, File amber (--s1..--s4). */
+/**
+ * The five service types: IMEI blue, Server orange, Remote green, File amber (--s1..--s4) and Rent grey (`ink3`, a token of the kit's
+ * existing set: the chart palette has four hues and no fifth was added).
+ */
 export const SERIES: readonly SeriesDef[] = [
   { key: 'IMEI', label: 'IMEI', color: 's1' },
   { key: 'Server', label: 'Server', color: 's2' },
   { key: 'Remote', label: 'Remote', color: 's3' },
   { key: 'File', label: 'File', color: 's4' },
+  { key: 'Rent', label: 'Rent', color: 'ink3' },
 ];
 
 /** One bar group of a stacked chart: a label ("12 Oct") and the value of every series. */

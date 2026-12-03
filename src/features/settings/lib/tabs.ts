@@ -1,7 +1,8 @@
-// The six tabs of the Settings page and the permissions each one needs. The demo's `pageSettings` (55-p-settings.js) has four: Payment
-// methods, Tax and currency, Policies and Customer emails. The map adds Notification log and System.
+// The seven tabs of the Settings page and the permissions each one needs. The demo's `pageSettings` (55-p-settings.js) has four: Payment
+// methods, Tax and currency, Policies and Customer emails. The map adds Notification log and System, and the Shop tab (decision 050) comes
+// after Policies.
 
-export type SettingsTab = 'payments' | 'tax' | 'policies' | 'notifications' | 'log' | 'system';
+export type SettingsTab = 'payments' | 'tax' | 'policies' | 'shop' | 'notifications' | 'log' | 'system';
 
 /** The tab the page opens on. It is left out of the address, as the demo's default tab is. */
 export const DEFAULT_TAB: SettingsTab = 'payments';
@@ -17,6 +18,8 @@ export const SETTINGS_TABS: readonly TabSpec[] = [
   { id: 'payments', label: 'Payment methods', permissions: ['payments:gateways'] },
   { id: 'tax', label: 'Tax and currency', permissions: ['tax:read', 'settings:update'] },
   { id: 'policies', label: 'Policies', permissions: ['settings:read'] },
+  // Opens with `settings:read`; changing a value needs `settings:storefront` (the controls say so).
+  { id: 'shop', label: 'Shop', permissions: ['settings:read'] },
   { id: 'notifications', label: 'Customer emails', permissions: ['notifications:read'] },
   { id: 'log', label: 'Notification log', permissions: ['notifications:read'] },
   { id: 'system', label: 'System', permissions: ['settings:read'] },

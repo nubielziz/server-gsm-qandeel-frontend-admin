@@ -9,7 +9,7 @@ import { bodyOf, idOf, invalid, listAnswer, notFound, signedIn, textOf } from '.
 import { servicesStore } from './store';
 import type { MockCategory } from './types';
 
-const TYPES = ['imei', 'server', 'remote', 'file'];
+const TYPES = ['imei', 'server', 'remote', 'file', 'rent'];
 const MAX_ORDER_ITEMS = 500;
 const MAX_SORT = 1_000_000;
 

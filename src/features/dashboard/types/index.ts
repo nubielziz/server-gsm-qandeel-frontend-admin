@@ -106,8 +106,11 @@ export type SupplierHealth = {
   lowBalance: boolean;
 };
 
-/** Orders created in one bucket, by service type. */
-export type TypeCounts = { imei: number; server: number; remote: number; file: number };
+/**
+ * Orders created in one bucket, by service type. `rent` is optional: a server that does not know the rent type yet (decision 049) does not
+ * send it, and a missing count is read as 0.
+ */
+export type TypeCounts = { imei: number; server: number; remote: number; file: number; rent?: number };
 
 /**
  * Orders created per service type: the last 30 calendar days (oldest first) and the last 12 months (oldest first).

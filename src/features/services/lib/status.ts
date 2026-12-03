@@ -1,13 +1,11 @@
-// Words and lists for the service screens: the four types and the two statuses.
+// Words and lists for the service screens: the five types and the two statuses.
 // The type labels are the orders feature's (the demo's spelling in a `TypeTag`, MISMATCHES M21).
 import type { SelectOption } from '@/components/ui';
 import { TYPE_LABEL } from '@/features/orders';
-import type { ServiceStatus, ServiceType } from '../types';
+import { SERVICE_TYPES } from '@/lib/serviceTypes';
+import type { ServiceStatus } from '../types';
 
-export { TYPE_LABEL };
-
-/** The four kinds of service, in the order the demo lists them. */
-export const SERVICE_TYPES: readonly ServiceType[] = ['imei', 'server', 'remote', 'file'];
+export { SERVICE_TYPES, TYPE_LABEL };
 
 /** The type menu of a form (no "all" entry). */
 export const TYPE_OPTIONS: readonly SelectOption[] = SERVICE_TYPES.map((type) => ({

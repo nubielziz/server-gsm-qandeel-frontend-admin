@@ -116,6 +116,8 @@ export const INPUT_LABEL: Readonly<Record<ServiceType, string>> = {
   server: 'Account',
   remote: 'Serial',
   file: 'Model',
+  // A rent service behaves as a server one (decision 049): its main input is an account too.
+  rent: 'Account',
 };
 
 /** How an order arrived, in the demo's words; a source the console does not know is shown as it is. */

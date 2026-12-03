@@ -38,13 +38,25 @@ describe('chartSpan', () => {
     );
   });
 
-  it('names the four series with the kit’s keys', () => {
+  it('names the five series with the kit’s keys', () => {
     expect(Object.keys(chartSpan(ordersByType, '30D').rows[0].values)).toEqual([
       'IMEI',
       'Server',
       'Remote',
       'File',
+      'Rent',
     ]);
+  });
+
+  it('reads a count the server did not send as 0, and a rent count it did send as it is', () => {
+    // The fixture has no `rent` (a server that does not know the type yet sends none).
+    expect(chartSpan(ordersByType, '30D').rows[0].values.Rent).toBe(0);
+    const withRent = {
+      ...ordersByType,
+      daily: ordersByType.daily.map((day, index) => (index === 0 ? { ...day, rent: 3 } : day)),
+    };
+    expect(chartSpan(withRent, '30D').rows[0].values.Rent).toBe(3);
+    expect(chartSpan(withRent, '30D').rows[1].values.Rent).toBe(0);
   });
 
   it('draws the twelve months for 12M', () => {

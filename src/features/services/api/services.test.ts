@@ -205,7 +205,7 @@ describe('createService', () => {
         isMainInput: true,
       },
     ]);
-    for (const type of ['server', 'remote', 'file'] as const) {
+    for (const type of ['server', 'remote', 'file', 'rent'] as const) {
       const other = await createService({ ...body, code: `NEW-${type}`, type });
       expect((await getService(other.id)).fields).toEqual([]);
     }

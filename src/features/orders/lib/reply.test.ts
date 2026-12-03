@@ -1,5 +1,6 @@
 // Tests for the words an order is completed with: the default reply, the templates and the {input} placeholder.
 import { describe, expect, it } from 'vitest';
+import type { ServiceType } from '@/lib/serviceTypes';
 import { order } from '@/test/fixtures/orderRows';
 import { defaultReply, fillInput, REJECT_REASONS, REPLY_TEMPLATES } from './reply';
 
@@ -9,7 +10,7 @@ describe('defaultReply', () => {
   });
 
   it('goes by the service type for anything else', () => {
-    const service = (type: 'imei' | 'server' | 'remote' | 'file') => ({
+    const service = (type: ServiceType) => ({
       id: 1,
       name: 'x',
       type,
@@ -18,6 +19,10 @@ describe('defaultReply', () => {
     });
     expect(defaultReply(order({ service: service('imei') }))).toBe('Status: Clean. Carrier: unlocked.');
     expect(defaultReply(order({ service: service('server'), imei: 'acct-9' }))).toBe(
+      'Delivered to acct-9. Activation takes under 2 minutes.',
+    );
+    // A rent service behaves as a server one (decision 049).
+    expect(defaultReply(order({ service: service('rent'), imei: 'acct-9' }))).toBe(
       'Delivered to acct-9. Activation takes under 2 minutes.',
     );
     expect(defaultReply(order({ service: service('remote') }))).toBe(

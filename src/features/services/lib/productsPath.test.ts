@@ -96,8 +96,9 @@ describe('productsPath', () => {
 });
 
 describe('parseKind', () => {
-  it('reads the four kinds', () => {
-    for (const kind of ['imei', 'server', 'remote', 'file'] as const) expect(parseKind(kind)).toBe(kind);
+  it('reads the five kinds', () => {
+    for (const kind of ['imei', 'server', 'remote', 'file', 'rent'] as const)
+      expect(parseKind(kind)).toBe(kind);
   });
 
   it('is IMEI for a missing or unknown kind', () => {

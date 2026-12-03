@@ -29,3 +29,10 @@ export const SERVICE_ROWS_KEY = ['api', 'services', 'rows'] as const;
  * floor) invalidate it. The storefront's `useListing` re-exports it.
  */
 export const LISTING_DETAILS_KEY = ['api', 'storefront', 'listing'] as const;
+
+/**
+ * `GET /admin/settings`: the flat settings object. The settings feature reads it for its tabs and the access page for the IP
+ * restriction; the console's own type menus read it through `useShownServiceTypes` to leave the hidden service types out. A save
+ * that changes a setting invalidates this key. The settings feature's `SETTINGS_KEY` is this one.
+ */
+export const SETTINGS_KEY = ['api', 'settings'] as const;

@@ -8,22 +8,29 @@ import { PRODUCTS_VIEW_SPECS, usableViews } from './productsViews';
 const usableFor = (...permissions: string[]) => usableViews(grantsOf(...permissions), PRODUCTS_VIEW_SPECS);
 
 describe('kindLabel', () => {
-  it('words the four kinds as the strip does', () => {
+  it('words the five kinds as the strip does', () => {
     expect(kindLabel('imei')).toBe('IMEI Service');
     expect(kindLabel('server')).toBe('Server Service');
     expect(kindLabel('remote')).toBe('Remote Service');
     expect(kindLabel('file')).toBe('File Service');
+    expect(kindLabel('rent')).toBe('Rent Service');
   });
 });
 
 describe('kindItems', () => {
-  it('lists the four kinds, each linking to the same view of that kind', () => {
+  it('lists the five kinds, each linking to the same view of that kind', () => {
     expect(kindItems('groups')).toEqual([
       { id: 'imei', label: 'IMEI Service', to: '/products?view=groups&type=imei' },
       { id: 'server', label: 'Server Service', to: '/products?view=groups&type=server' },
       { id: 'remote', label: 'Remote Service', to: '/products?view=groups&type=remote' },
       { id: 'file', label: 'File Service', to: '/products?view=groups&type=file' },
+      { id: 'rent', label: 'Rent Service', to: '/products?view=groups&type=rent' },
     ]);
+  });
+
+  it('lists only the kinds it is given, in the order given (the kinds staff hid are left out)', () => {
+    expect(kindItems('all', ['imei', 'rent']).map((item) => item.id)).toEqual(['imei', 'rent']);
+    expect(kindItems('all', ['server'])[0].to).toBe('/products?view=all&type=server');
   });
 
   it('sends a view about one record to the list of the new kind', () => {
@@ -32,6 +39,7 @@ describe('kindItems', () => {
       '/products?view=all&type=server',
       '/products?view=all&type=remote',
       '/products?view=all&type=file',
+      '/products?view=all&type=rent',
     ]);
     expect(kindItems('edit-group')[1].to).toBe('/products?view=groups&type=server');
   });

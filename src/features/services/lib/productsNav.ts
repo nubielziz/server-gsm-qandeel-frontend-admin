@@ -11,7 +11,7 @@ export type KindItem = { id: ServiceType; label: string; to: string };
 /** One link of the row of views. `after: 'divider'` draws a thin divider after the link. */
 export type ViewItem = { id: ProductsViewId; label: string; to: string; add?: boolean; after?: 'divider' };
 
-/** The words of a kind on the strip: "IMEI Service", "Server Service", "Remote Service", "File Service". */
+/** The words of a kind on the strip: "IMEI Service", "Server Service", "Remote Service", "File Service", "Rent Service". */
 export function kindLabel(type: ServiceType): string {
   return `${TYPE_LABEL[type]} Service`;
 }
@@ -25,10 +25,13 @@ export function firstListedView(usable: readonly ProductsViewSpec[]): ProductsVi
   return usable.find((spec) => spec.group !== 'hidden') ?? null;
 }
 
-/** The strip of kinds: every kind, each linking to the same view of that kind (a record's view goes to the list of the new kind). */
-export function kindItems(view: ProductsViewId): KindItem[] {
+/**
+ * The strip of kinds: each kind in `types` (every kind unless some are hidden, decision 050), linking to the same view of that kind (a
+ * record's view goes to the list of the new kind).
+ */
+export function kindItems(view: ProductsViewId, types: readonly ServiceType[] = SERVICE_TYPES): KindItem[] {
   const target = LIST_OF_VIEW[view] ?? view;
-  return SERVICE_TYPES.map((type) => ({
+  return types.map((type) => ({
     id: type,
     label: kindLabel(type),
     to: productsPath({ view: target, type }),

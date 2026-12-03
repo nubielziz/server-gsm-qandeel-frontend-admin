@@ -1,4 +1,4 @@
-// Tests for the Settings page frame, run through the whole app against the dev mock API: the six tabs, the address (`?tab=`), the
+// Tests for the Settings page frame, run through the whole app against the dev mock API: the seven tabs, the address (`?tab=`), the
 // tabs a role may open, the stale-rate count, the old address of the retired webhook tab, and the exports other features already use
 // (the access and Accounts pages).
 import { screen, waitFor } from '@testing-library/react';
@@ -12,7 +12,7 @@ setupMockApi();
 vi.setConfig({ testTimeout: 20_000 });
 
 describe('the tabs', () => {
-  it('shows the demo’s four tabs and the two the map adds, with the stale rates counted on Tax and currency', async () => {
+  it('shows the demo’s four tabs, the Shop tab after Policies and the two the map adds, with the stale rates counted on Tax and currency', async () => {
     await openSettings();
     // The demo's SEK rate is days old, so one currency is stale.
     await waitFor(() =>
@@ -22,6 +22,7 @@ describe('the tabs', () => {
       'Payment methods',
       'Tax and currency1',
       'Policies',
+      'Shop',
       'Customer emails',
       'Notification log',
       'System',
@@ -42,6 +43,8 @@ describe('the tabs', () => {
     expect(await screen.findByRole('table', { name: 'Currencies' })).toBeInTheDocument();
     await openTab(user, 'Policies');
     expect(app.location()).toBe('/settings?tab=policies');
+    await openTab(user, 'Shop');
+    expect(app.location()).toBe('/settings?tab=shop');
     await openTab(user, 'Payment methods');
     expect(app.location()).toBe('/settings');
   });
@@ -75,6 +78,11 @@ describe('what a role may open', () => {
       'aria-selected',
       'true',
     );
+  });
+
+  it('shows the Shop tab, with Policies and System, to a role that can read settings', async () => {
+    await openSettings('/settings', { permissions: ['settings:read', 'notifications:read'] });
+    expect(tabTexts()).toEqual(['Policies', 'Shop', 'Customer emails', 'Notification log', 'System']);
   });
 
   it('shows Tax and currency to a role that can read only the tax rates', async () => {

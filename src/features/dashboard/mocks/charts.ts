@@ -6,7 +6,8 @@ import { createdAt, inScope } from './orderRules';
 import { DAY, dayKey, dayStart, lastDays, lastMonths, sumBy } from './util';
 import type { World } from './world';
 
-const empty = (): TypeCounts => ({ imei: 0, server: 0, remote: 0, file: 0 });
+// The mock sends all five counts, `rent` too (the demo has no rent orders, so it stays 0).
+const empty = (): Required<TypeCounts> => ({ imei: 0, server: 0, remote: 0, file: 0, rent: 0 });
 
 /** Orders created per day for 30 days, and per month for 12 months (null for the storefront alone: it has no yearly history). */
 export function ordersByType(world: World, scope: DashboardScope): OrdersByType {
@@ -29,6 +30,7 @@ export function ordersByType(world: World, scope: DashboardScope): OrdersByType 
       server: seed?.Server ?? 0,
       remote: seed?.Remote ?? 0,
       file: seed?.File ?? 0,
+      rent: 0,
     };
   });
   // The demo folds the storefront's last 30 days into the newest month when it shows everything.

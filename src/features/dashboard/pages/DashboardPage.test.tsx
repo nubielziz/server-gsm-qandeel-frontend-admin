@@ -213,6 +213,7 @@ describe('orders by type', () => {
       'Server',
       'Remote',
       'File',
+      'Rent',
       'Total',
     ]);
     expect(table.getAllByRole('row')).toHaveLength(31);
@@ -273,13 +274,13 @@ describe('orders by type', () => {
     await openDashboard();
     const panel = await panelOf('Orders by type');
     const legend = within(await panel.findByRole('group', { name: 'Series' }));
-    for (const name of [/^IMEI/, /^Server/, /^Remote/]) {
+    for (const name of [/^IMEI/, /^Server/, /^Remote/, /^File/]) {
       await user.click(legend.getByRole('button', { name }));
     }
     expect(legend.getByRole('button', { name: /^IMEI/ })).toHaveAttribute('aria-pressed', 'false');
-    // File is the last visible series: pressing it does nothing.
-    await user.click(legend.getByRole('button', { name: /^File/ }));
-    expect(legend.getByRole('button', { name: /^File/ })).toHaveAttribute('aria-pressed', 'true');
+    // Rent is the last visible series: pressing it does nothing.
+    await user.click(legend.getByRole('button', { name: /^Rent/ }));
+    expect(legend.getByRole('button', { name: /^Rent/ })).toHaveAttribute('aria-pressed', 'true');
   });
 });
 

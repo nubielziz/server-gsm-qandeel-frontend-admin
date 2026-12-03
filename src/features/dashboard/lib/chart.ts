@@ -24,11 +24,18 @@ export function monthLabel(month: string): string {
   return parts ? MONTH_FORMAT.format(Date.UTC(Number(parts[1]), Number(parts[2]) - 1, 1)) : month;
 }
 
-// The series keys are the kit's (`SERIES` in components/charts): IMEI, Server, Remote, File.
+// The series keys are the kit's (`SERIES` in components/charts): IMEI, Server, Remote, File, Rent. A server that does not send `rent` yet
+// gives a Rent count of 0.
 function typeRow(label: string, counts: TypeCounts): StackedRow {
   return {
     label,
-    values: { IMEI: counts.imei, Server: counts.server, Remote: counts.remote, File: counts.file },
+    values: {
+      IMEI: counts.imei,
+      Server: counts.server,
+      Remote: counts.remote,
+      File: counts.file,
+      Rent: counts.rent ?? 0,
+    },
   };
 }
 

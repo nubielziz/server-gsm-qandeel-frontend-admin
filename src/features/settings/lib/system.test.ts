@@ -29,6 +29,20 @@ describe('unknownSettings', () => {
     expect(unknownSettings(undefined)).toEqual([]);
   });
 
+  it('leaves the six keys of the Shop tab to their own tab', () => {
+    expect(
+      unknownSettings({
+        helpCenter: true,
+        hiddenServiceTypes: ['rent'],
+        contactTelegram: 'https://t.me/shop',
+        contactFacebook: '',
+        contactEmail: 'support@example.com',
+        contactPhone: '+962 7 0000 0000',
+        zebra: 'z',
+      }),
+    ).toEqual([['zebra', 'z']]);
+  });
+
   it('does not show the two settings an older server still sends for the retired IMEI check', () => {
     expect(unknownSettings({ imeiPrecheck: true, imeiRetentionDays: 180, zebra: 'z' })).toEqual([
       ['zebra', 'z'],

@@ -3,7 +3,7 @@
 // 046: a strip of suppliers, then a row of views, like the Product / Services page), and `kind` the kind of service the two add views add
 // (decision 047: +Add Services adds single services, +Add Group whole groups).
 import type { Id } from '@/lib/api';
-import { SERVICE_TYPES, type ServiceType } from '@/lib/serviceTypes';
+import { SUPPLIER_KINDS, type ServiceType } from '@/lib/serviceTypes';
 
 /** The query parameter that holds the selected supplier. */
 export const SUPPLIER_PARAM = 'supplier';
@@ -49,8 +49,10 @@ export function isSuppliersView(value: string | null): value is SuppliersViewId 
   return value !== null && (SUPPLIERS_VIEWS as readonly string[]).includes(value);
 }
 
-/** The kind of service in the address; an unknown or missing one is IMEI, the first kind. */
+/** The kind of service in the address; an unknown or missing one is IMEI, the first kind. Rent is not a kind a supplier has (decision 049). */
 export function parseKindParam(params: URLSearchParams): ServiceType {
   const raw = params.get(KIND_PARAM);
-  return (SERVICE_TYPES as readonly string[]).includes(raw ?? '') ? (raw as ServiceType) : SERVICE_TYPES[0]!;
+  return (SUPPLIER_KINDS as readonly string[]).includes(raw ?? '')
+    ? (raw as ServiceType)
+    : SUPPLIER_KINDS[0]!;
 }

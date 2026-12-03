@@ -9,6 +9,9 @@ import { nowOf, series, type Signal } from './signal';
 import type { HealthState } from './state';
 import { SPEC, measure } from './thresholds';
 
+/** The service types the mock has orders for: the demo's four (it has no rent orders, decision 049). */
+type MockedType = Exclude<ServiceType, 'rent'>;
+
 /** Money as the API sends it: whole cents in, four decimals out. */
 export const money = (cents: number): string => (cents / 100).toFixed(4);
 
@@ -17,9 +20,9 @@ type PipelineFacts = {
   needsAttention: number;
   /** Dispatch p95 in seconds. */
   dispatch: number;
-  /** Failure rate of finished orders (percent) and the number finished, per service type. */
-  failure: Record<ServiceType, number>;
-  totals: Record<ServiceType, number>;
+  /** Failure rate of finished orders (percent) and the number finished, per service type (the mock has no rent orders, decision 049). */
+  failure: Record<MockedType, number>;
+  totals: Record<MockedType, number>;
   held: { count: number; cents: number; oldestMin: number | null };
 };
 
@@ -46,7 +49,7 @@ const SLOW: PipelineFacts = {
   held: { count: 3, cents: 14_500, oldestMin: 95 },
 };
 
-const TYPES: ServiceType[] = ['imei', 'server', 'remote', 'file'];
+const TYPES: MockedType[] = ['imei', 'server', 'remote', 'file'];
 
 /** `GET /admin/system/orders-health`. */
 export function buildOrdersHealth(state: HealthState, now: number): OrdersHealth {

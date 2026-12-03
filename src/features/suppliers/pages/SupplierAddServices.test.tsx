@@ -2,8 +2,9 @@
 // (single services) and +Add Group (whole groups), each with its heading, the supplier and the way fixed, the kind buttons that write kind= in the address,
 // the toasts of a run, the services the mock puts on the shop by itself, and what is gone (the table of the services the supplier feeds, its Publish and
 // Edit links buttons). The form itself is tested on its own with the Add-from-supplier tests.
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockServer } from '@/mocks/node';
 import { setupMockApi } from '@/test/renderApp';
@@ -140,6 +141,28 @@ describe.each(VIEWS)('the kind buttons of the $link view', ({ view, table }) => 
     await openSuppliers(at(1, '&kind=nonsense'));
     await screen.findByRole('table', { name: table }, { timeout: 10_000 });
     expect(kinds().getByRole('button', { name: 'IMEI Service' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('fall back to IMEI for rent, which a supplier has no kind of, and never offer a Rent button', async () => {
+    await openSuppliers(at(1, '&kind=rent'));
+    await screen.findByRole('table', { name: table }, { timeout: 10_000 });
+    expect(kinds().getByRole('button', { name: 'IMEI Service' })).toHaveAttribute('aria-pressed', 'true');
+    expect(kinds().queryByRole('button', { name: 'Rent Service' })).not.toBeInTheDocument();
+  });
+
+  it('leave out the kinds staff hid on Settings > Shop', async () => {
+    mockServer.use(
+      http.get('*/admin/settings', () => HttpResponse.json({ hiddenServiceTypes: ['remote', 'rent'] })),
+    );
+    await openSuppliers(at(1));
+    await screen.findByRole('table', { name: table }, { timeout: 10_000 });
+    await waitFor(() =>
+      expect(
+        kinds()
+          .getAllByRole('button')
+          .map((button) => button.textContent),
+      ).toEqual(['IMEI Service', 'Server Service', 'File Service']),
+    );
   });
 });
 

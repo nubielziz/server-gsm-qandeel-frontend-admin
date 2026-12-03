@@ -31,6 +31,17 @@ describe('policiesOf', () => {
     expect(policiesOf(undefined)).toEqual({});
   });
 
+  it('leaves the keys of the Shop tab to their own tab', () => {
+    expect(
+      policiesOf({
+        guestCheckout: true,
+        helpCenter: false,
+        hiddenServiceTypes: ['rent'],
+        contactEmail: 'a@b.co',
+      }),
+    ).toEqual({ guestCheckout: true });
+  });
+
   it('ignores the two policies an older server still sends', () => {
     expect(policiesOf({ guestCheckout: true, imeiPrecheck: true, imeiRetentionDays: 180 })).toEqual({
       guestCheckout: true,
@@ -59,6 +70,18 @@ describe('policyMessage', () => {
 
   it('prefers the message under the policy’s own name, with or without a prefix', () => {
     expect(policyMessage(error, 'refundHoursBeforeDispatch')).toBe('Enter 0 to 72 hours.');
+  });
+
+  it('finds the sentence under a key of the Shop tab the same way', () => {
+    const refused = new ApiError({
+      status: 422,
+      code: 'VALIDATION_FAILED',
+      title: 'Check the form',
+      detail: 'Some fields need attention.',
+      fieldErrors: { contactTelegram: ['Enter a Telegram link on t.me.'] },
+    });
+    expect(policyMessage(refused, 'contactTelegram')).toBe('Enter a Telegram link on t.me.');
+    expect(policyMessage(refused, 'contactEmail')).toBe('Some fields need attention.');
   });
 
   it('falls back to the problem’s detail and then to a plain error', () => {

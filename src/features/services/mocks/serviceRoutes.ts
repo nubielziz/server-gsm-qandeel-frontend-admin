@@ -21,13 +21,14 @@ import { servicesStore } from './store';
 import type { MockService } from './types';
 
 const SEARCH_FIELDS = ['name', 'code', 'category.name'];
-const TYPES = ['imei', 'server', 'remote', 'file'];
+const TYPES = ['imei', 'server', 'remote', 'file', 'rent'];
 /** The start of a code the server makes, by kind of service. */
 const CODE_PREFIX: Record<MockService['type'], string> = {
   imei: 'IMEI',
   server: 'SRV',
   remote: 'RMT',
   file: 'FILE',
+  rent: 'RENT',
 };
 
 /** The code the server makes for a service that was sent without one: `<PREFIX>-<id>`, then `-2`, `-3` while that is taken (any case). */

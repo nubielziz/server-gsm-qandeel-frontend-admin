@@ -194,7 +194,7 @@ export type ServiceDetail = Service & {
 export type CreateServiceBody = {
   name: string;
   /**
-   * Left out by the console: the server makes the code, `<PREFIX>-<id>` (imei IMEI, server SRV, remote RMT, file FILE; `-2`, `-3` when
+   * Left out by the console: the server makes the code, `<PREFIX>-<id>` (imei IMEI, server SRV, remote RMT, file FILE, rent RENT; `-2`, `-3` when
    * taken). A code sent with the create is kept, and a taken one is refused (`CODE_TAKEN`).
    */
   code?: string;

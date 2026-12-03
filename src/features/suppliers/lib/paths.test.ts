@@ -37,6 +37,8 @@ describe('reading the address', () => {
   it('reads the kind, and IMEI for a missing or unknown one', () => {
     expect(parseKindParam(new URLSearchParams('kind=remote'))).toBe('remote');
     expect(parseKindParam(new URLSearchParams('kind=robot'))).toBe('imei');
+    // A supplier has no rent kind (decision 049).
+    expect(parseKindParam(new URLSearchParams('kind=rent'))).toBe('imei');
     expect(parseKindParam(new URLSearchParams(''))).toBe('imei');
   });
 });

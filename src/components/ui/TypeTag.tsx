@@ -2,14 +2,15 @@
 import type { ReactNode } from 'react';
 import { cx } from './cx';
 
-/** The four service types and their fixed chart series colours (--s1..--s4). */
-export type ServiceSeries = 'IMEI' | 'Server' | 'Remote' | 'File';
+/** The five service types and their fixed chart series colours (--s1..--s4, and grey for Rent). */
+export type ServiceSeries = 'IMEI' | 'Server' | 'Remote' | 'File' | 'Rent';
 
 const SERIES_DOT: Record<ServiceSeries, string> = {
   IMEI: 'bg-s1',
   Server: 'bg-s2',
   Remote: 'bg-s3',
   File: 'bg-s4',
+  Rent: 'bg-ink3',
 };
 
 export interface TypeTagProps {

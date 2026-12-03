@@ -4,6 +4,7 @@
 // components/products/<view>/.
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockServer } from '@/mocks/node';
 import { setupMockApi } from '@/test/renderApp';
@@ -29,7 +30,13 @@ describe('the frame', () => {
   it('draws the title, the strip of kinds and the row of views for the Owner', async () => {
     await openProducts();
     const kinds = await kindStrip();
-    expect(linkTexts(kinds)).toEqual(['IMEI Service', 'Server Service', 'Remote Service', 'File Service']);
+    expect(linkTexts(kinds)).toEqual([
+      'IMEI Service',
+      'Server Service',
+      'Remote Service',
+      'File Service',
+      'Rent Service',
+    ]);
     expect(currentLink(kinds)).toBe('IMEI Service');
     const views = await viewLinks();
     expect(linkTexts(views)).toEqual(ALL_VIEWS);
@@ -120,6 +127,50 @@ describe('what the address names', () => {
     const app = await openProducts('/products?view=pricing', { permissions: ['catalog:read'] });
     await waitFor(() => expect(app.location()).toBe('/products?view=all'));
     expect(linkTexts(await viewLinks())).toEqual(['All', 'Group']);
+  });
+});
+
+describe('the kinds staff hid on Settings > Shop', () => {
+  const answerHidden = (hiddenServiceTypes: string[]) =>
+    mockServer.use(http.get('*/admin/settings', () => HttpResponse.json({ hiddenServiceTypes })));
+
+  it('leaves them off the strip of kinds', async () => {
+    answerHidden(['remote', 'rent']);
+    await openProducts('/products?view=groups&type=server');
+    const kinds = await kindStrip();
+    await waitFor(async () =>
+      expect(linkTexts(await kindStrip())).toEqual(['IMEI Service', 'Server Service', 'File Service']),
+    );
+    expect(currentLink(kinds)).toBe('Server Service');
+    expect(kinds.queryByRole('link', { name: 'Rent Service' })).not.toBeInTheDocument();
+  });
+
+  it('still opens a page whose address names a hidden kind, with no tab lit', async () => {
+    answerHidden(['rent']);
+    const app = await openProducts('/products?view=groups&type=rent');
+    await waitFor(async () =>
+      expect(linkTexts(await kindStrip())).toEqual([
+        'IMEI Service',
+        'Server Service',
+        'Remote Service',
+        'File Service',
+      ]),
+    );
+    expect(app.location()).toBe('/products?view=groups&type=rent');
+    expect(currentLink(await kindStrip())).toBeUndefined();
+    expect(currentLink(await viewLinks())).toBe('Group');
+  });
+
+  it('shows every kind to a role that cannot read the settings', async () => {
+    answerHidden(['rent']);
+    await openProducts('/products', { permissions: ['catalog:read'] });
+    expect(linkTexts(await kindStrip())).toEqual([
+      'IMEI Service',
+      'Server Service',
+      'Remote Service',
+      'File Service',
+      'Rent Service',
+    ]);
   });
 });
 

@@ -148,4 +148,21 @@ describe('storefront settings', () => {
     expect(recorder.last().url.pathname).toBe('/admin/storefront/settings');
     expect(result).toMatchObject({ guestCheckout: false, require3ds: true });
   });
+
+  it('takes the keys of the Shop tab through the same route, and answers them with their new values', async () => {
+    const recorder = recordRequests();
+    const result = await updateStorefrontSettings({ hiddenServiceTypes: ['rent'] });
+    expect(recorder.last()).toMatchObject({ method: 'PATCH', body: { hiddenServiceTypes: ['rent'] } });
+    expect(recorder.last().url.pathname).toBe('/admin/storefront/settings');
+    expect(result).toMatchObject({ hiddenServiceTypes: ['rent'] });
+  });
+
+  it('refuses a contact detail that is not a link on the right site, with the sentence on its key', async () => {
+    await expect(
+      updateStorefrontSettings({ contactTelegram: 'https://example.com/x' }),
+    ).rejects.toMatchObject({
+      status: 422,
+      fieldErrors: { contactTelegram: ['Enter an https link on t.me or telegram.me, or leave it empty.'] },
+    });
+  });
 });

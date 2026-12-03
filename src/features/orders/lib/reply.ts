@@ -14,7 +14,9 @@ export function defaultReply(order: Pick<Order, 'imei' | 'service'>): string {
   switch (service.type) {
     case 'imei':
       return 'Status: Clean. Carrier: unlocked.';
+    // A rent service behaves as a server one (decision 049).
     case 'server':
+    case 'rent':
       return `Delivered to ${order.imei}. Activation takes under 2 minutes.`;
     case 'remote':
       return 'Remote session finished. Device rebooted normally.';

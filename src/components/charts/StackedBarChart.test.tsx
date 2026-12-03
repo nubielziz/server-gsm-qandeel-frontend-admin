@@ -106,7 +106,7 @@ describe('ChartLegend with useSeriesVisibility', () => {
   it('never lets the last visible series be switched off', async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    for (const name of [/IMEI/, /Server/, /Remote/, /File/])
+    for (const name of [/IMEI/, /Server/, /Remote/, /File/, /Rent/])
       await user.click(screen.getByRole('button', { name }));
     const pressed = screen.getAllByRole('button').filter((b) => b.getAttribute('aria-pressed') === 'true');
     expect(pressed).toHaveLength(1);
@@ -118,7 +118,8 @@ describe('SeriesTable', () => {
     render(<SeriesTable rows={rows} />);
     expect(screen.getByRole('table', { name: 'Orders by type' })).toBeInTheDocument();
     const body = screen.getAllByRole('row').slice(1);
-    expect(body[0]).toHaveTextContent('Wed30105045');
-    expect(body[2]).toHaveTextContent('Mon10501' + '16');
+    // The cells: the period, IMEI, Server, Remote, File, Rent (no row has one: 0) and the total.
+    expect(body[0]).toHaveTextContent('Wed' + '30' + '10' + '5' + '0' + '0' + '45');
+    expect(body[2]).toHaveTextContent('Mon' + '10' + '5' + '0' + '1' + '0' + '16');
   });
 });

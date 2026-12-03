@@ -11,6 +11,13 @@ merchants and customers (Arabic and English; phases 1 to 3) comes first, as a se
 session from `../STOREFRONT-HANDOFF.md` (2026-11-16: the owner removed Arabic, so the site and the console are English only, decision 039). To run the console against the real backend, start it with `VITE_API_MOCKS=false
 VITE_DEV_PROXY_TARGET=http://localhost:3000 VITE_API_BASE_URL= npm run dev` (the local env files say `VITE_API_MOCKS=true`).
 
+## Status (2026-12-03): a fifth service type `rent`, and a "Shop" tab in Settings (decisions 049 and 050)
+
+The owner's order (backend decisions of the same day). `rent` joins the shared type list and behaves as `server` everywhere (label, drawer words, strip tab, Orders filter,
+dashboard series; Suppliers' kind switch leaves it out because a supplier has no rent kind). Settings has a Shop tab after Policies: Help Center switch, one switch per service type
+(hidden types leave the shop and this console's type menus), four contact boxes; `useShownServiceTypes` feeds the Product / Services strip and the Suppliers kind switch.
+Built by a Sonnet implementer from the lead's brief; the mock answers the six keys with short checks. **Checks:** typecheck, lint; the tests were written and NOT run (GitHub runs them).
+
 ## Status (2026-12-02): a group already added shows a lock and "Already added" (decision 048)
 
 The owner's order. The whole-groups picker locks a group whose services are all in the console and says so; when nothing is left to add the

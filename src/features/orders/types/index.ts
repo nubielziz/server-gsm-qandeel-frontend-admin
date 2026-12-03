@@ -17,7 +17,7 @@ export type OrderQueue = 'pending' | 'manual' | 'needs_attention' | 'verificatio
 /** The door an order came through: merchant orders (API and portal) or storefront orders (paid by card, crypto or store balance). */
 export type OrderChannel = 'b2b' | 'b2c';
 
-/** The four kinds of service (the map's order example), shown as IMEI, Server, Remote and File. Kept in the shared layer. */
+/** The five kinds of service (the map's order example, and `rent`), shown as IMEI, Server, Remote, File and Rent. Kept in the shared layer. */
 export type { ServiceType };
 
 /** A record named in a join. */

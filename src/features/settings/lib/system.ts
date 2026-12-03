@@ -1,9 +1,10 @@
 // The System tab: the settings keys this console knows how to edit (the customer wallet's), the ones it only shows, and what is left
 // (shown as JSON, read-only). `GET /admin/settings` is one flat object (assumed contract, M10). Policy keys belong to the Policies tab
-// and are not repeated here.
+// and the shop keys to the Shop tab; neither is repeated here.
 import type { JsonValue } from '@/lib/api';
 import type { Settings } from '../types';
 import { POLICY_KEYS } from './policies';
+import { SHOP_KEYS } from './shop';
 import { WALLET_SETTINGS } from './wallet';
 
 /** A whole-number setting the tab can edit with a number box. */
@@ -50,6 +51,7 @@ const HANDLED_KEYS: readonly string[] = [
   ...RETIRED_KEYS,
   ...LINKED_SETTINGS.map((setting) => setting.key),
   ...POLICY_KEYS,
+  ...SHOP_KEYS,
   ...WALLET_SETTINGS.map((spec) => spec.key),
 ];
 

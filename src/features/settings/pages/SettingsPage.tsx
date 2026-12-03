@@ -1,6 +1,6 @@
-// SettingsPage: "Settings" (`/settings`, the demo's `pageSettings` in 55-p-settings.js). A header and six tabs kept in the address
-// (`?tab=`): the demo's four (Payment methods, Tax and currency, Policies, Customer emails) and two the map adds (Notification log,
-// System). A tab whose permission the staff member lacks is hidden, and an address that names a tab that is gone (the retired
+// SettingsPage: "Settings" (`/settings`, the demo's `pageSettings` in 55-p-settings.js). A header and seven tabs kept in the address
+// (`?tab=`): the demo's four (Payment methods, Tax and currency, Policies, Customer emails), two the map adds (Notification log,
+// System) and Shop (decision 050), after Policies. A tab whose permission the staff member lacks is hidden, and an address that names a tab that is gone (the retired
 // `?tab=webhooks`) opens the first tab. The page only composes; each tab owns its data.
 import { EmptyState, PageHeader, Panel, SkeletonTable, Tabs, type TabItem } from '@/components/ui';
 import { useNow } from '@/lib/format';
@@ -9,6 +9,7 @@ import { EmailsTab } from '../components/EmailsTab';
 import { NotificationLogTab } from '../components/NotificationLogTab';
 import { PaymentsTab } from '../components/PaymentsTab';
 import { PoliciesTab } from '../components/PoliciesTab';
+import { ShopTab } from '../components/ShopTab';
 import { SystemTab } from '../components/SystemTab';
 import { TaxTab } from '../components/TaxTab';
 import { useCurrencyList } from '../hooks/useCurrencies';
@@ -65,6 +66,7 @@ export function SettingsPage() {
             {current.id === 'payments' && <PaymentsTab />}
             {current.id === 'tax' && <TaxTab />}
             {current.id === 'policies' && <PoliciesTab />}
+            {current.id === 'shop' && <ShopTab />}
             {current.id === 'notifications' && <EmailsTab />}
             {current.id === 'log' && <NotificationLogTab />}
             {current.id === 'system' && <SystemTab />}

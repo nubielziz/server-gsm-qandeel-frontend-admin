@@ -26,7 +26,7 @@ describe('MainInputWarning', () => {
     expect(screen.queryByText(TEXT)).not.toBeInTheDocument();
   });
 
-  it.each<ServiceType>(['server', 'remote', 'file'])(
+  it.each<ServiceType>(['server', 'remote', 'file', 'rent'])(
     'is hidden for a %s service, with or without a main input',
     (type) => {
       const { rerender } = render(<MainInputWarning serviceType={type} hasMainInput={false} />);

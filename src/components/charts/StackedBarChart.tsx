@@ -9,7 +9,7 @@ import { useElementWidth } from './useElementWidth';
 
 export interface StackedBarChartProps {
   rows: readonly StackedRow[];
-  /** Defaults to the four service types. */
+  /** Defaults to the five service types. */
   series?: readonly SeriesDef[];
   height?: number;
   /** Keys switched off in the legend (see useSeriesVisibility). */
