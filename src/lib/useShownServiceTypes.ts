@@ -17,7 +17,8 @@ const SETTINGS_FRESH_MS = 60_000;
  * its address still works, and the API still takes the type).
  * Side effects: one `GET /admin/settings` for a role that may read settings; the entry is shared with the Settings page (`SETTINGS_KEY`).
  * Do not use it for history (Orders, the dashboard, filters over past data): a hidden type still has its orders.
- * @route GET /admin/settings
+ * It carries no route tag on purpose: the tag marks the one function per endpoint whose return type is the wire shape (the settings
+ * feature's `getSettings`), and the backend's contract check reads this hook's return type as that route's answer otherwise.
  */
 export function useShownServiceTypes(): readonly ServiceType[] {
   // `lib` may not import the auth feature: the identity is Refine's, the same one `useMe()` reads.
