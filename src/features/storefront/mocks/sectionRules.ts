@@ -215,7 +215,9 @@ export function readChange(
     if ('source' in body) changes.source = source;
     if (source === 'category') {
       if ('categoryId' in body) changes.categoryId = readGroup(body.categoryId, world, errors);
-      else if (row.source !== 'category') errors.push({ field: 'categoryId', message: CHOOSE_GROUP });
+      else if (row.source !== 'category') {
+        errors.push({ field: 'categoryId', message: CHOOSE_GROUP, code: 'required' });
+      }
     } else {
       // Moving away from `category` clears the stored group.
       if (row.categoryId !== null) changes.categoryId = null;

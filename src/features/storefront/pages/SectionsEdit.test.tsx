@@ -449,10 +449,12 @@ describe('the service picker', () => {
     await openSections();
     const dialog = await openAdd(user);
     await user.type(dialog.getByRole('combobox', { name: 'Search services' }), 'unlock');
-    const alert = await dialog.findByRole('alert', {}, SLOW);
-    expect(alert).toHaveTextContent('The services could not be read.');
+    // The dialog always holds its own error slot, an empty alert: the search's alert is found by its words.
+    const words = await dialog.findByText('The services could not be read.', {}, SLOW);
+    const alert = words.closest<HTMLElement>('[role="alert"]');
+    expect(alert).not.toBeNull();
     const before = calls;
-    await user.click(within(alert).getByRole('button', { name: 'Retry' }));
+    await user.click(within(alert!).getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(calls).toBeGreaterThan(before));
   });
 });
