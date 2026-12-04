@@ -4,6 +4,7 @@ import type { ResourceRegistry } from '@/lib/api';
 import { createContentPage, getContentPage, listContentPages, updateContentPage } from './contentPages';
 import { createHelpArticle, getHelpArticle, listHelpArticles, updateHelpArticle } from './helpArticles';
 import { listHomeBanners } from './homeBanners';
+import { listHomeSections } from './homeSections';
 import { createLegalDocument, getLegalDocument, listLegalDocuments } from './legalDocuments';
 import { createListing, getListing, listListings, updateListing } from './listings';
 
@@ -14,6 +15,8 @@ import { createListing, getListing, listListings, updateListing } from './listin
 export const storefrontResources: ResourceRegistry = {
   // The Home banners tab's list; its writes go through the typed functions and `useApiMutation`.
   'home-banners': { list: listHomeBanners },
+  // The Home sections tab's list; its writes go through the typed functions and `useApiMutation`.
+  'home-sections': { list: listHomeSections },
   'service-listings': { list: listListings, show: getListing, create: createListing, update: updateListing },
   'content-pages': {
     list: listContentPages,

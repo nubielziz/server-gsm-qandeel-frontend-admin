@@ -1,7 +1,8 @@
-// BannerUploadList: the lines of the last upload run, one per file: waiting, uploading, added (with a note when the picture will be cropped) or
-// refused with the words that say why. A line stays until the staff member clears the list, so a refusal is never lost.
+// BannerUploadList: the lines of the last upload run, one per file: waiting, uploading, added (with a note when the picture will be cropped)
+// or refused with the words that say why. A line stays until the staff member clears the list, so a refusal is never lost. The pictures of a
+// home section use it too.
 import { Badge, Button, cx, Icon, type IconName } from '@/components/ui';
-import type { UploadItem } from '../../hooks/useBannerUploads';
+import type { UploadItem } from '../../hooks/useUploadRun';
 import { CROPPED_WORDS } from '../../lib/homeBanners';
 
 const LOOK: Record<UploadItem['state'], { icon: IconName; tone: string; word: string }> = {

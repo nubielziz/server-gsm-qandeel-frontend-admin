@@ -3,7 +3,6 @@
 // here blocks a request except what `imageProblem` (lib/listingForm.ts) already stops: a wrong type or a file over 2 MiB.
 import { errorText } from '@/components/ui';
 import { isApiError } from '@/lib/api';
-import type { HomeBanner } from '../types';
 
 /** How many banners the home page holds (the server's limit). */
 export const MAX_BANNERS = 12;
@@ -23,17 +22,52 @@ export const BANNERS_INTRO = `These pictures slide in the middle of the shop's h
 export const FULL_WORDS = `The home page already has ${MAX_BANNERS} banners. Delete one first.`;
 
 /**
- * A title made from a file name: no extension, separators (`_`, `-`, `.`) turned to spaces, spaces collapsed, the first letter in capitals
- * and at most `TITLE_MAX` characters. `summer_sale-2026.final.jpg` is "Summer sale 2026 final".
+ * The words of an upload zone: its names for assistive technology, its button, what it says while empty and while it has room, and why it
+ * is off when full. The banners' zone and the pictures of a section are the same component and bring their own words.
  */
-export function titleFromFileName(name: string): string {
+export type UploadWords = {
+  /** The zone's accessible name. */
+  zone: string;
+  /** The file input's accessible name. */
+  files: string;
+  /** The button's text. */
+  button: string;
+  /** The empty state's title and its text, shown while nothing has been added. */
+  emptyTitle: string;
+  empty: string;
+  /** The zone's line while it has room, and the line under it. */
+  drop: string;
+  hint: string;
+  /** Why the zone is off when it is full. */
+  full: string;
+};
+
+/** The words of the Home banners tab's upload zone. */
+export const BANNER_UPLOAD_WORDS: UploadWords = {
+  zone: 'Upload banners',
+  files: 'Banner pictures',
+  button: 'Upload banners…',
+  emptyTitle: 'No banners yet',
+  empty:
+    'Drop pictures here, or choose them. Each picture becomes one banner, and the first one starts the slider on the home page.',
+  drop: 'Drop pictures here to add banners',
+  hint: 'Each picture becomes one banner, titled from its file name. You can change the title afterwards.',
+  full: FULL_WORDS,
+};
+
+/**
+ * A title made from a file name: no extension, separators (`_`, `-`, `.`) turned to spaces, spaces collapsed, the first letter in capitals
+ * and at most `TITLE_MAX` characters. `summer_sale-2026.final.jpg` is "Summer sale 2026 final". A name with nothing to make a title from
+ * (`.png`) gives `fallback`.
+ */
+export function titleFromFileName(name: string, fallback = 'Banner'): string {
   const base = name.replace(/\.[A-Za-z0-9]{1,5}$/, '');
   const words = base
     .replace(/[_\-.]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   const title = (words.charAt(0).toUpperCase() + words.slice(1)).slice(0, TITLE_MAX).trim();
-  return title || 'Banner';
+  return title || fallback;
 }
 
 /** Whether the picture's shape is far from the recommended one (more than 15% wider or taller), so the shop will crop it a lot. */
@@ -92,29 +126,30 @@ export function moveWithin<T>(items: readonly T[], from: number, to: number): T[
   return next;
 }
 
-/** Where a drop took a banner: the indexes of the dragged one and of the one it was dropped on, or null for a drop on itself or on nothing. */
+/** Where a drop took an item (a banner, a section, a picked service): the indexes of the dragged one and of the one it was dropped on, or null for a drop on itself or on nothing. */
 export function dropIndexes(
-  list: readonly Pick<HomeBanner, 'id'>[],
+  list: readonly { id: number }[],
   activeId: number,
   overId: number | null | undefined,
 ): { from: number; to: number } | null {
   if (overId === null || overId === undefined || overId === activeId) return null;
-  const from = list.findIndex((banner) => banner.id === activeId);
-  const to = list.findIndex((banner) => banner.id === overId);
+  const from = list.findIndex((item) => item.id === activeId);
+  const to = list.findIndex((item) => item.id === overId);
   return from < 0 || to < 0 ? null : { from, to };
 }
 
 /**
  * The list shown while a drop is being saved: the held order, with every other field read from the stored list (so a title or a switch
- * changed meanwhile shows). A banner the stored list no longer has is dropped, and one the held list never had goes last.
+ * changed meanwhile shows). An item the stored list no longer has is dropped, and one the held list never had goes last. It works on
+ * banners, sections and any row with a numeric `id`.
  */
-export function holdOver(
-  stored: readonly HomeBanner[],
-  held: readonly HomeBanner[] | null,
-): readonly HomeBanner[] {
+export function holdOver<T extends { id: number }>(
+  stored: readonly T[],
+  held: readonly T[] | null,
+): readonly T[] {
   if (held === null) return stored;
-  const byId = new Map(stored.map((banner) => [banner.id, banner]));
-  const kept = held.flatMap((banner) => byId.get(banner.id) ?? []);
-  const heldIds = new Set(held.map((banner) => banner.id));
-  return [...kept, ...stored.filter((banner) => !heldIds.has(banner.id))];
+  const byId = new Map(stored.map((item) => [item.id, item]));
+  const kept = held.flatMap((item) => byId.get(item.id) ?? []);
+  const heldIds = new Set(held.map((item) => item.id));
+  return [...kept, ...stored.filter((item) => !heldIds.has(item.id))];
 }

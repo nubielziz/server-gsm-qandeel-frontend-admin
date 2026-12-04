@@ -36,7 +36,13 @@ describe('the tab', () => {
     const user = userEvent.setup();
     const app = await openStorefront();
     await waitFor(() =>
-      expect(tabTexts()).toEqual(['Content and legal', 'Home banners', 'Help centre', 'Search']),
+      expect(tabTexts()).toEqual([
+        'Content and legal',
+        'Home banners',
+        'Home sections',
+        'Help centre',
+        'Search',
+      ]),
     );
     await openTab(user, 'Home banners');
     expect(app.location()).toBe(ROUTE);

@@ -1,29 +1,40 @@
 // BannerUpload: the "Upload banners" zone: drop pictures on it, or choose them with the button (several at once). Each picture becomes one
-// banner. With no banners yet it is the tab's empty state, with the same drop target and button. It only hands the files on
-// (`onFiles`); the run, its lines and the server's refusals are `useBannerUploads`. Off for a role without storefront:create, while a run
-// goes and when the home page is full.
+// banner. With none yet it is the empty state, with the same drop target and button. It only hands the files on (`onFiles`); the run, its
+// lines and the server's refusals are `useUploadRun`. Off for a role without the permission, while a run goes and when the list is full.
+// The pictures of a home section use the same zone with their own limit and words.
 import { useRef, useState, type DragEvent } from 'react';
 import { Button, cx, EmptyState, Icon } from '@/components/ui';
-import { FULL_WORDS, MAX_BANNERS } from '../../lib/homeBanners';
+import { BANNER_UPLOAD_WORDS, MAX_BANNERS, type UploadWords } from '../../lib/homeBanners';
 import { IMAGE_TYPES } from '../../lib/listingForm';
 
 export interface BannerUploadProps {
-  /** How many banners the home page has now. */
+  /** How many the list has now. */
   count: number;
+  /** How many it holds at most (the home page's 12 banners by default). */
+  max?: number;
+  /** What the zone says, by default the banners' words. */
+  words?: UploadWords;
   /** True while a run of files goes. */
   busy: boolean;
-  /** `disabled` and the reason for `storefront:create`. */
+  /** `disabled` and the reason for the permission that adds (`storefront:create` for a banner). */
   lock: { disabled: boolean; title?: string };
   onFiles: (files: File[]) => void;
 }
 
 /** The zone, or the empty state when `count` is 0. */
-export function BannerUpload({ count, busy, lock, onFiles }: BannerUploadProps) {
+export function BannerUpload({
+  count,
+  max = MAX_BANNERS,
+  words = BANNER_UPLOAD_WORDS,
+  busy,
+  lock,
+  onFiles,
+}: BannerUploadProps) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
-  const full = count >= MAX_BANNERS;
+  const full = count >= max;
   const off = lock.disabled || full || busy;
-  const reason = lock.disabled ? lock.title : full ? FULL_WORDS : undefined;
+  const reason = lock.disabled ? lock.title : full ? words.full : undefined;
 
   // A file dropped anywhere else would be opened by the browser, so every drag of files over the zone is taken, and ignored when it is off.
   const carriesFiles = (event: DragEvent) => Array.from(event.dataTransfer.types).includes('Files');
@@ -50,14 +61,14 @@ export function BannerUpload({ count, busy, lock, onFiles }: BannerUploadProps) 
       onClick={() => input.current?.click()}
     >
       <Icon name="upload" className="ic-sm" />
-      Upload banners…
+      {words.button}
     </Button>
   );
 
   return (
     <div
       role="group"
-      aria-label="Upload banners"
+      aria-label={words.zone}
       onDragEnter={onDragOver}
       onDragOver={onDragOver}
       onDragLeave={(event) => {
@@ -75,7 +86,7 @@ export function BannerUpload({ count, busy, lock, onFiles }: BannerUploadProps) 
         multiple
         className="sr-only"
         accept={IMAGE_TYPES.join(',')}
-        aria-label="Banner pictures"
+        aria-label={words.files}
         tabIndex={-1}
         disabled={off}
         onChange={(event) => {
@@ -84,9 +95,8 @@ export function BannerUpload({ count, busy, lock, onFiles }: BannerUploadProps) 
         }}
       />
       {count === 0 ? (
-        <EmptyState icon="upload" title="No banners yet" cta={button}>
-          Drop pictures here, or choose them. Each picture becomes one banner, and the first one starts the
-          slider on the home page.
+        <EmptyState icon="upload" title={words.emptyTitle} cta={button}>
+          {words.empty}
         </EmptyState>
       ) : (
         <div className="flex flex-wrap items-center gap-3 px-3.5 py-3">
@@ -94,10 +104,8 @@ export function BannerUpload({ count, busy, lock, onFiles }: BannerUploadProps) 
             <Icon name="upload" />
           </span>
           <div className="min-w-[14rem] flex-1">
-            <p className="text-sm font-medium">{full ? FULL_WORDS : 'Drop pictures here to add banners'}</p>
-            <p className="text-xs text-ink3">
-              Each picture becomes one banner, titled from its file name. You can change the title afterwards.
-            </p>
+            <p className="text-sm font-medium">{full ? words.full : words.drop}</p>
+            <p className="text-xs text-ink3">{words.hint}</p>
           </div>
           {button}
         </div>

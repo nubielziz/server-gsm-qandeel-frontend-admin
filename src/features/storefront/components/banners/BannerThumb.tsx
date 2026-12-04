@@ -1,13 +1,17 @@
 // BannerThumb: a banner's picture at the shape the shop draws it (1400 : 832), cropped to fit like the shop does, so staff see what is cut. A
-// hidden banner is dimmed; a picture that cannot be loaded shows a plain frame.
+// hidden banner is dimmed; a picture that cannot be loaded shows a plain frame. The pictures of a home section use it too (they have no
+// Shown switch, so they are never dimmed).
 import { useState } from 'react';
 import { cx, Icon } from '@/components/ui';
 import { imageSrc } from '../../lib/listingForm';
 import { RECOMMENDED_HEIGHT, RECOMMENDED_WIDTH } from '../../lib/homeBanners';
 import type { HomeBanner } from '../../types';
 
+/** What the thumbnail reads of a picture: a banner, or a picture of a section (which has no `isActive`). */
+export type ThumbPicture = Pick<HomeBanner, 'imageUrl' | 'title'> & { isActive?: boolean };
+
 /** The thumbnail. `className` sets its width. */
-export function BannerThumb({ banner, className }: { banner: HomeBanner; className?: string }) {
+export function BannerThumb({ banner, className }: { banner: ThumbPicture; className?: string }) {
   const [failed, setFailed] = useState(false);
   return (
     <div
@@ -28,7 +32,7 @@ export function BannerThumb({ banner, className }: { banner: HomeBanner; classNa
           onError={() => setFailed(true)}
           className={cx(
             'size-full object-cover transition-opacity',
-            !banner.isActive && 'opacity-40 grayscale',
+            banner.isActive === false && 'opacity-40 grayscale',
           )}
         />
       )}

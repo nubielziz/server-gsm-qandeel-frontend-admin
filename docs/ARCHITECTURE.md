@@ -97,7 +97,7 @@ Pages link to each other by address. Each page honours these parameters (pages n
 | `/products?view=inventory` | the code stock (`service`, `status`, `page` in the same address) |
 | `/products?view=publish[&run=<id>]` | Shop Publish: start, earlier runs, or one run |
 | `/products?view=edit-group&id=<id>` | Product / Services: one group, as the label-left form of +Add Group with Save |
-| `/storefront?tab=content\|banners\|help\|search` | Shop content on that tab (the retired `tab=landing` and `tab=tac` open its first tab, decision 025) |
+| `/storefront?tab=content\|banners\|sections\|help\|search` | Shop content on that tab (the retired `tab=landing` and `tab=tac` open its first tab, decision 025) |
 | `/finance?tab=payments` | Finance on the pending deposits |
 | `/accounts[?view=all\|add\|ranks\|add-rank\|edit-rank\|requests&chip=retail\|merchants\|guests&status=…&rank=<id>&country=…&q=…&sort=…&dir=…&page=…&size=…]` | the Accounts page: the list of accounts (the default view), a new account, the ranks, a new rank, one rank (`id`), the data requests (`request`). `accountsListPath` and `ranksPath` in `@/features/accounts` write every address; the keys a view does not use are never written |
 | `/accounts/<id>?tab=overview\|wallet\|profile\|invoices\|payments\|api\|security\|prices\|orders\|support\|statement\|privacy\|audit[&order=<orderId>]` | one account, on one part of its record (`accountPath`; `order` opens the order drawer of the Orders part) |

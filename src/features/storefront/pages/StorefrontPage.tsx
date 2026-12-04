@@ -1,5 +1,5 @@
-// StorefrontPage: "Shop content" (`/storefront`, the demo's `pageStorefront` in 50-p-storefront.js): a header and four tabs kept in the
-// address (`?tab=`), the demo's Content and legal and Help centre, the Home banners tab (a backend addition) and the Search tab of the shop's search engine (backend feature 29).
+// StorefrontPage: "Shop content" (`/storefront`, the demo's `pageStorefront` in 50-p-storefront.js): a header and five tabs kept in the
+// address (`?tab=`), the demo's Content and legal and Help centre, the Home banners and Home sections tabs (backend additions) and the Search tab of the shop's search engine (backend feature 29).
 // The demo's Landing pages tab and the TAC catalogue the map added in place of Live preview (M4) were retired (decision 025). A tab the
 // role may not read is hidden. The services on the shop, publishing and retail pricing live on the Product / Services page. The page only
 // composes; each tab owns its data, and the server decides every status and refusal.
@@ -9,6 +9,7 @@ import { BannersTab } from '../components/BannersTab';
 import { ContentTab } from '../components/ContentTab';
 import { HelpTab } from '../components/HelpTab';
 import { SearchTab } from '../components/SearchTab';
+import { SectionsTab } from '../components/SectionsTab';
 import { StorefrontHeader } from '../components/StorefrontHeader';
 import { useStorefrontGrants } from '../hooks/useStorefrontGrants';
 import { usePinTab, useTabView } from '../hooks/useTabView';
@@ -53,6 +54,7 @@ export function StorefrontPage() {
           <div ref={panel} role="tabpanel" aria-label={current.label}>
             {current.id === 'content' && <ContentTab grants={grants} />}
             {current.id === 'banners' && <BannersTab grants={grants} />}
+            {current.id === 'sections' && <SectionsTab grants={grants} />}
             {current.id === 'help' && <HelpTab grants={grants} />}
             {current.id === 'search' && <SearchTab grants={grants} />}
           </div>

@@ -10,15 +10,7 @@ import { DURATION_BASE, EASE_GLIDE, prefersReducedMotion } from '@/lib/motion';
 import type { HomeBanner } from '../../types';
 import { BannerActions } from './BannerActions';
 import { BannerThumb } from './BannerThumb';
-
-/** Six dots, the usual grip. */
-function Grip() {
-  return (
-    <svg viewBox="0 0 16 16" className="ic-sm" aria-hidden="true" fill="currentColor">
-      {[4, 8, 12].flatMap((y) => [5.5, 10.5].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.1" />))}
-    </svg>
-  );
-}
+import { DragHandle } from './DragHandle';
 
 export interface BannerCardProps {
   banner: HomeBanner;
@@ -56,21 +48,13 @@ export function BannerCard({ banner, place, lock, dragOff, onEdit, onDelete }: B
       style={{ transform: CSS.Translate.toString(transform), transition }}
     >
       <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          ref={setActivatorNodeRef}
-          {...(off ? { disabled: true } : { ...attributes, ...listeners })}
-          aria-label={`Drag ${banner.title}`}
-          title={off ? dragOff : 'Drag to a new place'}
-          className={cx(
-            'inline-flex h-8 w-6 touch-none items-center justify-center rounded text-ink3',
-            off
-              ? 'cursor-not-allowed opacity-40'
-              : 'cursor-grab hover:bg-sunken hover:text-ink active:cursor-grabbing',
-          )}
-        >
-          <Grip />
-        </button>
+        <DragHandle
+          name={banner.title}
+          off={dragOff}
+          activatorRef={setActivatorNodeRef}
+          attributes={attributes}
+          listeners={listeners}
+        />
         <span className="grid size-6 place-items-center rounded-full bg-sunken text-xs font-semibold tabular-nums text-ink2">
           <span className="sr-only">Position </span>
           {place}

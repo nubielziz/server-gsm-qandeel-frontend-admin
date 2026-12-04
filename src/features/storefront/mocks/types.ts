@@ -2,7 +2,16 @@
 // API sends them (the console types), the listings as rows that are joined with their service when they are read. There are no publish
 // runs and no shop price rules (decision 047): the shop price is what staff typed, or nothing.
 import type { Collection } from '@/mocks/db';
-import type { ContentPage, HelpArticle, HomeBanner, LegalDocument, SearchIndexStatus } from '../types';
+import type {
+  ContentPage,
+  HelpArticle,
+  HomeBanner,
+  HomeSectionImage,
+  HomeSectionKind,
+  HomeSectionSource,
+  LegalDocument,
+  SearchIndexStatus,
+} from '../types';
 
 /** A service the listings point at: the fields the listings table joins. Prices are in dollars, as the demo kept them. */
 export type MockService = {
@@ -64,6 +73,28 @@ export type SearchStores = {
  */
 export type MockPublishFailure = { runId: number; reason: string; detail: string | null; at: string };
 
+/**
+ * A home section as the mock server keeps it. The services it names are joined at read time (name, type, group, whether the shop can sell
+ * them), so a service deleted since drops out of the picks and a group deleted since shows as none, as on the server.
+ */
+export type MockSection = {
+  id: number;
+  title: string;
+  kind: HomeSectionKind;
+  source: HomeSectionSource | null;
+  categoryId: number | null;
+  serviceLimit: number | null;
+  isActive: boolean;
+  /** The stored position: 1, 2, 3 and so on. */
+  sort: number;
+  /** The picked service ids in staff's order. They stay when the source moves away from `manual`, as on the server. */
+  serviceIds: number[];
+  /** The pictures in staff's order, in the type the API sends. */
+  images: HomeSectionImage[];
+  createdAt: string;
+  updatedAt: string;
+};
+
 /** Everything the mock server keeps for this feature. */
 export type Stores = {
   listings: Collection<MockListing>;
@@ -76,6 +107,8 @@ export type Stores = {
   help: Collection<HelpArticle>;
   /** The home banners, in the type the API sends; `sort` is their stored place. */
   banners: Collection<HomeBanner>;
+  /** The home sections. */
+  sections: Collection<MockSection>;
   legal: Collection<LegalDocument>;
   search: SearchStores;
   /** The failed automatic publishes by service id; a service that gets a shop page has none (the shop facts read it that way). */

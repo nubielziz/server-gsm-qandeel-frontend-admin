@@ -11,6 +11,33 @@ merchants and customers (Arabic and English; phases 1 to 3) comes first, as a se
 session from `../STOREFRONT-HANDOFF.md` (2026-11-16: the owner removed Arabic, so the site and the console are English only, decision 039). To run the console against the real backend, start it with `VITE_API_MOCKS=false
 VITE_DEV_PROXY_TARGET=http://localhost:3000 VITE_API_BASE_URL= npm run dev` (the local env files say `VITE_API_MOCKS=true`).
 
+## Status (2026-12-04): a Home sections tab, the rows below the shop's hero that staff manage (decision 051)
+
+The owner's order: the home page keeps the hero and the brand strip, and the other blocks give way to horizontal sections that staff control, for
+example BLACK DISCOUNT with chosen services and how many, and rows of discount pictures like the banner. Shop content has a fifth tab, Home
+sections (`?tab=sections`, `storefront:read`): the sections as cards in the staff's order (kind badge, where the services come from, "Shows up to 8",
+Shown switch, Edit, Delete; drag or keyboard to reorder, ONE call with every id), a counter "n of 12 sections" and Add section (`storefront:create`,
+off at 12 with the reason). One dialog adds and edits: title, kind (chosen on create, read only after), where the services come from (hand-picked,
+featured, best sellers, new arrivals, one group), the limit (1 to 24), a searchable group field and a service picker (search from 2 letters after
+300 ms, "Picked" mark, 24 at most, drag to order, "Not on sale" on saved picks). A pictures section has its panel in the Edit dialog: counter
+"2 of 6 pictures", the banners' upload zone (several files, a line each, the server's words), cards with Edit (the banners' title and link form),
+Delete (asks first) and drag to reorder, each saved at once; `storefront:update` is all it needs. The nine routes (`/admin/home-sections*`, backend
+decision 089) have one typed function each in `api/homeSections.ts`; the picker's two reads are untagged functions in the feature
+(`api/sectionPickers.ts`), so no feature imports another. The mock plays the contract with the real server's refusal codes and seeds the three
+migration sections, a hand-picked "Black discount" and a "Discount pictures" section. Built in two stages by Sonnet implementers from the lead's
+briefs; stage 2 reviewed stage 1 against the contract and the real answers and fixed five things: the pictures panel's submit bubbled through the
+portal and saved the section too (the panel stops it); the edit dialog held a stale section (the tab hands it the live row); a refusal of the group
+or the picks blocked every later send (cleared before each send); a move back to Hand-picked with an empty list wiped the stored picks (it now
+sends none, and the server gives them back); the mock's refusals lacked the real codes. The banner upload and edit parts became shared:
+`BannerUpload` takes a limit and its words as props, `useUploadRun` and `TitleLinkDialog` are the shared run and form, `useSavedOrder` the shared
+order rule; the banners' behaviour and tests are unchanged. MISMATCHES M378. **Checks:** typecheck and lint (ESLint with zero warnings, Prettier,
+English-only guard) pass; the tests (four new page files, the unit tests of the API, the rules and the mock, and the updated tab lists) were
+written and NOT run (GitHub runs them); the build and the e2e were not run. **After the backend merge (the lead):** `src/mocks/liveRoutes.gen.ts`
+regenerated (the nine routes are live); the lead opened the tab in both themes against the isolated demo API with the real backend (the list, Add
+section, the picks of a hand-picked section, the panel of a pictures section). **Not done on purpose:** a new
+pictures section is not opened for its pictures by itself (the staff open Edit); the mock's picture title refusal has no code (it is the banners'
+shared rule). Release: backend first.
+
 ## Status (2026-12-03): a fifth service type `rent`, and a "Shop" tab in Settings (decisions 049 and 050)
 
 The owner's order (backend decisions of the same day). `rent` joins the shared type list and behaves as `server` everywhere (label, drawer words, strip tab, Orders filter,

@@ -229,7 +229,7 @@
         "CRUD /admin/legal-documents",
         "POST /admin/legal-documents/:id/publish"
       ],
-      "notes": "Listings, static pages and blog, home banners (beyond the map, decision 043), help, legal, search. Landing pages, their generator and the TAC catalogue were retired (decision 025). The demo's checkout preview tab needs the store API (out of scope): see MISMATCHES."
+      "notes": "Listings, static pages and blog, home banners (beyond the map, decision 043), home sections (beyond the map, decision 051), help, legal, search. Landing pages, their generator and the TAC catalogue were retired (decision 025). The demo's checkout preview tab needs the store API (out of scope): see MISMATCHES."
     },
     {
       "id": "settings",

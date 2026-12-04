@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/api';
 import {
+  BANNER_UPLOAD_WORDS,
   BANNERS_INTRO,
   dropIndexes,
   FULL_WORDS,
@@ -51,6 +52,25 @@ describe('titleFromFileName', () => {
 
   it('keeps at most 120 characters', () => {
     expect(titleFromFileName(`${'a'.repeat(300)}.png`)).toHaveLength(120);
+  });
+
+  it('falls back to the word the caller gives when the name leaves nothing, "Banner" by default', () => {
+    expect(titleFromFileName('.png', 'Picture')).toBe('Picture');
+    expect(titleFromFileName('___.jpg', 'Picture')).toBe('Picture');
+    expect(titleFromFileName('sale.png', 'Picture')).toBe('Sale');
+  });
+});
+
+describe('BANNER_UPLOAD_WORDS', () => {
+  it('are the words the banners’ zone has always had, so the tab reads the same', () => {
+    expect(BANNER_UPLOAD_WORDS).toMatchObject({
+      zone: 'Upload banners',
+      files: 'Banner pictures',
+      button: 'Upload banners…',
+      emptyTitle: 'No banners yet',
+      drop: 'Drop pictures here to add banners',
+      full: FULL_WORDS,
+    });
   });
 });
 

@@ -17,6 +17,19 @@ export function staleResource(resource: string): InvalidateTarget[] {
 /** The Refine resource of the Home banners tab's list (`home-banners`). */
 export const HOME_BANNERS_RESOURCE = 'home-banners';
 
+/** The Refine resource of the Home sections tab's list (`home-sections`). */
+export const HOME_SECTIONS_RESOURCE = 'home-sections';
+
+/** How many rows a picker asks for at a time, and how long its answers stay fresh (in ms). The pause before it asks is the kit's `SEARCH_PAUSE_MS`. */
+export const PICKER_ROWS = 20;
+export const PICKER_STALE_MS = 30_000;
+
+/** A service search of the home section picker, one cache entry per text (`['api', 'storefront', 'section-services', text]`). */
+export const sectionServicesKey = (q: string) => ['api', 'storefront', 'section-services', q] as const;
+
+/** A group search of the home section dialog, one cache entry per text. */
+export const sectionGroupsKey = (q: string) => ['api', 'storefront', 'section-groups', q] as const;
+
 /** One listing with its Markdown bodies, read when the editor opens (`['api', 'storefront', 'listing', id]`). */
 export const listingDetailKey = (id: number) => ['api', 'storefront', 'listing', id] as const;
 

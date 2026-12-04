@@ -13,10 +13,16 @@ vi.setConfig({ testTimeout: 20_000 });
 afterEach(() => vi.unstubAllEnvs());
 
 describe('the tab strip', () => {
-  it('shows Content and legal, Home banners, Help centre and Search, with no Landing pages, TAC catalogue or Live preview tab', async () => {
+  it('shows Content and legal, Home banners, Home sections, Help centre and Search, with no Landing pages, TAC catalogue or Live preview tab', async () => {
     await openStorefront();
     await waitFor(() =>
-      expect(tabTexts()).toEqual(['Content and legal', 'Home banners', 'Help centre', 'Search']),
+      expect(tabTexts()).toEqual([
+        'Content and legal',
+        'Home banners',
+        'Home sections',
+        'Help centre',
+        'Search',
+      ]),
     );
     for (const name of [/preview/i, /^Landing/, /^TAC/]) {
       expect(screen.queryByRole('tab', { name })).not.toBeInTheDocument();
@@ -27,7 +33,7 @@ describe('the tab strip', () => {
     await openStorefront();
     const sub = await screen.findByText(/What the public site says/);
     expect(sub).toHaveTextContent(
-      'content and legal documents, the pictures on the home page, help articles and the search index',
+      'content and legal documents, the pictures and sections on the home page, help articles and the search index',
     );
     expect(sub.textContent).not.toMatch(/landing|TAC/i);
   });
@@ -77,6 +83,17 @@ describe('the tab strip', () => {
     expect(screen.getByRole('tabpanel', { name: 'Home banners' })).toBeInTheDocument();
     expect(await screen.findByRole('list', { name: 'Home banners' })).toBeInTheDocument();
     expect(app.location()).toBe('/storefront?tab=banners');
+  });
+
+  it('opens the Home sections tab from its address, with the list of sections in its panel', async () => {
+    const app = await openStorefront('/storefront?tab=sections');
+    expect(await screen.findByRole('tab', { name: 'Home sections' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByRole('tabpanel', { name: 'Home sections' })).toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: 'Home sections' })).toBeInTheDocument();
+    expect(app.location()).toBe('/storefront?tab=sections');
   });
 
   // The old tabs that moved to the Product / Services page (listings, publish, pricing) never reach the page: the shell redirects them first.
@@ -142,10 +159,16 @@ describe('Open the storefront', () => {
 describe('a reader of the storefront', () => {
   const READER = ['storefront:read'];
 
-  it('sees the four tabs', async () => {
+  it('sees the five tabs', async () => {
     await openStorefront('/storefront', { permissions: READER });
     await waitFor(() =>
-      expect(tabTexts()).toEqual(['Content and legal', 'Home banners', 'Help centre', 'Search']),
+      expect(tabTexts()).toEqual([
+        'Content and legal',
+        'Home banners',
+        'Home sections',
+        'Help centre',
+        'Search',
+      ]),
     );
   });
 

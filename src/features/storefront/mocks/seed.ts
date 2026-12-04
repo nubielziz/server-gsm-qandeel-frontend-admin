@@ -7,6 +7,7 @@ import { demoNumericId, demoRows, toIso, type DemoState } from '@/mocks/seed';
 import type { ContentPage, HelpArticle, LegalDocument, PageKind, PageStatus } from '../types';
 import { buildBannerStore } from './bannerSeed';
 import { buildSearchStores } from './searchSeed';
+import { buildSectionStore } from './sectionSeed';
 import type { MockListing, MockSales, MockService, Stores } from './types';
 
 const DAY = 86_400_000;
@@ -179,6 +180,7 @@ export function buildStores(state: DemoState): Stores {
     pages: new Collection(pageRows(state)),
     help: new Collection(helpRows(state, now)),
     banners: buildBannerStore(now),
+    sections: buildSectionStore(now),
     legal: new Collection(legalRows(state, now)),
     search: buildSearchStores(now),
     failures: new Map(),
